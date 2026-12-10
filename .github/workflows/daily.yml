@@ -42,3 +42,12 @@ jobs:
           if grep -q "### 待審" report.md; then
             gh issue create --title "待審：實價登錄 $(TZ=Asia/Taipei date +%F)" --body-file report.md
           fi
+
+      - name: 執行摘要
+        if: always()
+        run: |
+          if [ -f report.md ]; then
+            cat report.md >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "### 今天官方沒有新資料，網站維持原樣" >> "$GITHUB_STEP_SUMMARY"
+          fi
