@@ -136,7 +136,9 @@ def main():
     manifest = json.loads(manifest_p.read_text(encoding="utf-8")) if manifest_p.exists() else {}
 
     data = fetch()
-    digest = hashlib.sha256(data).hexdigest()[:16]
+    # 官方資料或規則檔任一改變，都要重新處理
+    rules_bytes = (ROOT / "config/rules.json").read_bytes()
+    digest = hashlib.sha256(data + rules_bytes).hexdigest()[:16]
     if digest == manifest.get("source_hash") and not force:
         print("官方資料沒有更新，結束")
         return
