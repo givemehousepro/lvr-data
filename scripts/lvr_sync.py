@@ -236,9 +236,10 @@ def covered(day, seasons, capture_start, today):
 
 
 def month_complete(m, seasons, capture_start, today):
-    """月份的申報發布窗口（當月 1 日～月底後 40 天）全部有資料才算完整"""
+    """依品牌規則：M 月資料在 M+2 月 11 日那批發布後公布；期間每一批都要有抓到才算完整"""
     start = date(YEAR, m, 1)
-    end = date(YEAR + (m == 12), m % 12 + 1, 1) + timedelta(days=39)
+    pd = RULES.get("publish_day", 11)
+    end = date(YEAR + (m + 2 > 12), (m + 1) % 12 + 1, pd)
     if end > today:
         return None   # 還在申報期內
     d = start
@@ -318,24 +319,36 @@ def main():
     for r in kept:
         if r["交易日期"][:4] == str(YEAR):
             by_month[int(r["交易日期"][5:7])].append(r)
+    # 公布後鎖定：M 月在 M+2 月 11 日資料到齊時產生一次，之後不再改動
+    #   manual/ 有檔 → 以手動檔為準（人工覆蓋，檔案有更新就重新複製）
+    #   已鎖定     → 不動
+    #   到齊       → 產生並鎖定
+    first_lock_run = "locked" not in manifest
+    locked = manifest.get("locked", {})
     months = []
     for m in range(1, 13):
         ym = f"{YEAR}{m:02d}"
         man = MANUAL / f"data_{ym}.json"
-        status = month_complete(m, seasons, capture_start, today)
-        if status is True and by_month[m]:
-            src = "完整"
-            (DOCS / f"data_{ym}.json").write_text(json.dumps(month_json(m, by_month[m]), ensure_ascii=False), encoding="utf-8")
-        elif man.exists():
-            src = "手動"
-            (DOCS / f"data_{ym}.json").write_bytes(man.read_bytes())
-        elif status is None and by_month[m] and month_complete_from(m, seasons, capture_start, today):
-            src = "初步"
-            (DOCS / f"data_{ym}.json").write_text(json.dumps(month_json(m, by_month[m]), ensure_ascii=False), encoding="utf-8")
-        else:
+        out = DOCS / f"data_{ym}.json"
+        if man.exists():
+            if not out.exists() or out.read_bytes() != man.read_bytes():
+                out.write_bytes(man.read_bytes())
+                locked[ym] = {"date": today.isoformat(), "source": "excel"}
+                print(f"{ym}：套用手動檔並鎖定")
+        elif ym in locked and out.exists() and not first_lock_run:
+            pass
+        elif month_complete(m, seasons, capture_start, today) is True and by_month[m]:
+            out.write_text(json.dumps(month_json(m, by_month[m]), ensure_ascii=False), encoding="utf-8")
+            locked[ym] = {"date": today.isoformat(), "source": "open_data", "count": len(by_month[m])}
+            print(f"{ym}：資料到齊，產生並鎖定（{len(by_month[m])} 筆）")
+        elif RULES.get("show_preliminary", False) and by_month[m] and month_complete_from(m, seasons, capture_start, today):
+            out.write_text(json.dumps(month_json(m, by_month[m]), ensure_ascii=False), encoding="utf-8")
+            months.append({"m": m, "label": f"{m} 月", "ym": ym, "status": "初步"})
             continue
-        months.append({"m": m, "label": f"{m} 月", "ym": ym, "status": src,
-                       "count": len(by_month[m]) if src != "手動" else None})
+        if ym in locked and out.exists():
+            months.append({"m": m, "label": f"{m} 月", "ym": ym, "status": "完整",
+                           "source": locked[ym].get("source"), "locked_at": locked[ym].get("date")})
+    manifest["locked"] = locked
     (DOCS / "months.json").write_text(json.dumps({"year": YEAR, "updated_at": datetime.now(TW).isoformat(timespec="minutes"),
                                                   "months": months}, ensure_ascii=False, indent=1), encoding="utf-8")
 
@@ -351,7 +364,7 @@ def main():
         "capture_start": capture_start.isoformat(),
         "total": total, "kept": len(kept), "review": len(rev), "excluded": dict(excluded),
         "latest_deal_date": max((r["交易日期"] for r in kept), default=""),
-        "months": {x["ym"]: x["status"] for x in months},
+        "months": {x["ym"]: x["status"] for x in months}, "locked": locked,
     })
     manifest_p.write_text(json.dumps(manifest, ensure_ascii=False, indent=1), encoding="utf-8")
 
