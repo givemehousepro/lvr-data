@@ -4,6 +4,16 @@ on:
   schedule:
     - cron: "17 23 * * *"   # 台灣時間每天 07:17
   workflow_dispatch:         # 可在 Actions 頁面手動執行
+  push:                      # 你上傳程式、規則或手動檔時，自動執行一次
+    branches: [main]
+    paths:
+      - "scripts/**"
+      - "config/**"
+      - "manual/**"
+
+concurrency:                 # 同時觸發時排隊，避免互相覆蓋
+  group: lvr-sync
+  cancel-in-progress: false
 
 permissions:
   contents: write
@@ -31,6 +41,7 @@ jobs:
             echo "沒有變更"
           else
             git commit -m "資料同步 $(TZ=Asia/Taipei date +%F)"
+            git pull --rebase
             git push
           fi
 
