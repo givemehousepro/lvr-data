@@ -1,69 +1,78 @@
 {
  "year": 2026,
- "updated_at": "2026-12-10T14:29+08:00",
+ "updated_at": "2026-12-10T15:03+08:00",
  "months": [
   {
    "m": 1,
    "label": "1 月",
    "ym": "202601",
    "status": "完整",
-   "count": 483
+   "source": "open_data",
+   "locked_at": "2026-12-10"
   },
   {
    "m": 2,
    "label": "2 月",
    "ym": "202602",
    "status": "完整",
-   "count": 383
+   "source": "open_data",
+   "locked_at": "2026-12-10"
   },
   {
    "m": 3,
    "label": "3 月",
    "ym": "202603",
    "status": "完整",
-   "count": 532
+   "source": "open_data",
+   "locked_at": "2026-12-10"
   },
   {
    "m": 4,
    "label": "4 月",
    "ym": "202604",
    "status": "完整",
-   "count": 483
+   "source": "open_data",
+   "locked_at": "2026-12-10"
   },
   {
    "m": 5,
    "label": "5 月",
    "ym": "202605",
    "status": "完整",
-   "count": 540
+   "source": "open_data",
+   "locked_at": "2026-12-10"
   },
   {
    "m": 6,
    "label": "6 月",
    "ym": "202606",
    "status": "完整",
-   "count": 572
+   "source": "open_data",
+   "locked_at": "2026-12-10"
   },
   {
    "m": 7,
    "label": "7 月",
    "ym": "202607",
    "status": "完整",
-   "count": 802
+   "source": "open_data",
+   "locked_at": "2026-12-10"
   },
   {
    "m": 8,
    "label": "8 月",
    "ym": "202608",
-   "status": "手動",
-   "count": null
+   "status": "完整",
+   "source": "excel",
+   "locked_at": "2026-12-10"
   },
   {
    "m": 9,
    "label": "9 月",
    "ym": "202609",
-   "status": "手動",
-   "count": null
+   "status": "完整",
+   "source": "excel",
+   "locked_at": "2026-12-10"
   }
  ]
 }
