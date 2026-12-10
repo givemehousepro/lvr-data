@@ -25,7 +25,7 @@ URL_CURRENT = BASE + "/Download?type=zip&fileName=lvr_landcsv.zip"
 URL_SEASON = BASE + "/DownloadSeason?season={s}&type=zip&fileName=lvr_landcsv.zip"
 TW = timezone(timedelta(hours=8))
 PING = 0.3025
-YEAR = RULES.get("dashboard_year", 2026)
+START_YEAR = RULES.get("start_year", RULES.get("dashboard_year", 2026))
 FIRST_SEASON = RULES.get("first_season", "115S1")
 AREA_ORDER = ["桃園區", "八德區", "中壢區", "平鎮區", "龜山區", "蘆竹區", "楊梅區",
               "大園區", "觀音區", "大溪區", "龍潭區", "新屋區", "復興區"]
@@ -218,7 +218,8 @@ def area_block(rows):
     return block
 
 
-def month_json(m, rows):
+def month_json(m, rows, year=None):
+    year = year or START_YEAR
     by = defaultdict(list)
     for r in rows:
         by[r["行政區"]].append(r)
@@ -226,7 +227,7 @@ def month_json(m, rows):
     all_data = {a: area_block(by[a]) for a in areas}
     top = [[c["name"], c["count"], a] for a in areas for c in all_data[a]["cards"]]
     top.sort(key=lambda t: -t[1])
-    return {"month": m, "ym": f"{YEAR}{m:02d}", "all_data": all_data, "top10": top[:10]}
+    return {"year": year, "month": m, "ym": f"{year}{m:02d}", "all_data": all_data, "top10": top[:10]}
 
 
 def covered(day, seasons, capture_start, today):
@@ -235,11 +236,11 @@ def covered(day, seasons, capture_start, today):
     return any(season_range(s)[0] <= day <= season_range(s)[1] for s in seasons)
 
 
-def month_complete(m, seasons, capture_start, today):
+def month_complete(y, m, seasons, capture_start, today):
     """依品牌規則：M 月資料在 M+2 月 11 日那批發布後公布；期間每一批都要有抓到才算完整"""
-    start = date(YEAR, m, 1)
+    start = date(y, m, 1)
     pd = RULES.get("publish_day", 11)
-    end = date(YEAR + (m + 2 > 12), (m + 1) % 12 + 1, pd)
+    end = date(y + (m + 2 > 12), (m + 1) % 12 + 1, pd)
     if end > today:
         return None   # 還在申報期內
     d = start
@@ -318,8 +319,8 @@ def main():
     # 儀表板月份檔
     by_month = defaultdict(list)
     for r in kept:
-        if r["交易日期"][:4] == str(YEAR):
-            by_month[int(r["交易日期"][5:7])].append(r)
+        if r["交易日期"][:4].isdigit() and int(r["交易日期"][:4]) >= START_YEAR:
+            by_month[(int(r["交易日期"][:4]), int(r["交易日期"][5:7]))].append(r)
     # 公布後鎖定：M 月在 M+2 月 11 日資料到齊時產生一次，之後不再改動
     #   manual/ 有檔 → 以手動檔為準（人工覆蓋，檔案有更新就重新複製）
     #   已鎖定     → 不動
@@ -327,8 +328,9 @@ def main():
     first_lock_run = "locked" not in manifest
     locked = manifest.get("locked", {})
     months = []
-    for m in range(1, 13):
-        ym = f"{YEAR}{m:02d}"
+    for y, m in [(y, m) for y in range(START_YEAR, today.year + 1) for m in range(1, 13)]:
+        ym = f"{y}{m:02d}"
+        rows_m = by_month[(y, m)]
         man = MANUAL / f"data_{ym}.json"
         out = DOCS / f"data_{ym}.json"
         if man.exists():
@@ -338,19 +340,19 @@ def main():
                 print(f"{ym}：套用手動檔並鎖定")
         elif ym in locked and out.exists() and not first_lock_run:
             pass
-        elif month_complete(m, seasons, capture_start, today) is True and by_month[m]:
-            out.write_text(json.dumps(month_json(m, by_month[m]), ensure_ascii=False), encoding="utf-8")
-            locked[ym] = {"date": today.isoformat(), "source": "open_data", "count": len(by_month[m])}
-            print(f"{ym}：資料到齊，產生並鎖定（{len(by_month[m])} 筆）")
-        elif RULES.get("show_preliminary", False) and by_month[m] and month_complete_from(m, seasons, capture_start, today):
-            out.write_text(json.dumps(month_json(m, by_month[m]), ensure_ascii=False), encoding="utf-8")
-            months.append({"m": m, "label": f"{m} 月", "ym": ym, "status": "初步"})
+        elif month_complete(y, m, seasons, capture_start, today) is True and rows_m:
+            out.write_text(json.dumps(month_json(m, rows_m, y), ensure_ascii=False), encoding="utf-8")
+            locked[ym] = {"date": today.isoformat(), "source": "open_data", "count": len(rows_m)}
+            print(f"{ym}：資料到齊，產生並鎖定（{len(rows_m)} 筆）")
+        elif RULES.get("show_preliminary", False) and rows_m and month_complete_from(y, m, seasons, capture_start, today):
+            out.write_text(json.dumps(month_json(m, rows_m, y), ensure_ascii=False), encoding="utf-8")
+            months.append({"year": y, "m": m, "label": f"{m} 月", "ym": ym, "status": "初步"})
             continue
         if ym in locked and out.exists():
-            months.append({"m": m, "label": f"{m} 月", "ym": ym, "status": "完整",
+            months.append({"year": y, "m": m, "label": f"{m} 月", "ym": ym, "status": "完整",
                            "source": locked[ym].get("source"), "locked_at": locked[ym].get("date")})
     manifest["locked"] = locked
-    (DOCS / "months.json").write_text(json.dumps({"year": YEAR, "updated_at": datetime.now(TW).isoformat(timespec="minutes"),
+    (DOCS / "months.json").write_text(json.dumps({"years": sorted({x["year"] for x in months}), "updated_at": datetime.now(TW).isoformat(timespec="minutes"),
                                                   "months": months}, ensure_ascii=False, indent=1), encoding="utf-8")
 
     rev = [{"編號": r["編號"], "行政區": r["行政區"], "建案": r["原始建案名"], "交易日期": r["交易日期"],
@@ -387,9 +389,9 @@ def main():
     print("\n".join(lines[:5]))
 
 
-def month_complete_from(m, seasons, capture_start, today):
+def month_complete_from(y, m, seasons, capture_start, today):
     """還在申報期內的月份：從當月 1 日到今天都沒有缺口，才發布成「初步」"""
-    d = date(YEAR, m, 1)
+    d = date(y, m, 1)
     while d <= today:
         if not covered(d, seasons, capture_start, today):
             return False
