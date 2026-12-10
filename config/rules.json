@@ -60,5 +60,11 @@
     "RPPNMLOJJHLGFGH28CB": "中豐?（2025年交易，名稱未確認，不影響2026儀表板）",
     "RPQNMLOJJHLGFGH38CB": "中豐?（2025年交易，名稱未確認，不影響2026儀表板）"
   },
-  "unknown_note_action": "keep"
+  "unknown_note_action": "keep",
+  "note_keyword_exceptions": {
+    "毛胚": [
+      "內含"
+    ]
+  },
+  "_說明_note_keyword_exceptions": "備註含排除關鍵字、但同時含這些字時不排除。例：「內含1間標配衛浴毛胚屋」只是一間衛浴毛胚，整戶仍保留"
 }
