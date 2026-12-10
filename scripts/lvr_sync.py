@@ -25,6 +25,7 @@ URL_CURRENT = BASE + "/Download?type=zip&fileName=lvr_landcsv.zip"
 URL_SEASON = BASE + "/DownloadSeason?season={s}&type=zip&fileName=lvr_landcsv.zip"
 TW = timezone(timedelta(hours=8))
 PING = 0.3025
+FMT = 2   # 儀表板資料格式版本：欄位改版時加 1，已鎖定月份會用原交易重建
 START_YEAR = RULES.get("start_year", RULES.get("dashboard_year", 2026))
 FIRST_SEASON = RULES.get("first_season", "115S1")
 AREA_ORDER = ["桃園區", "八德區", "中壢區", "平鎮區", "龜山區", "蘆竹區", "楊梅區",
@@ -87,6 +88,30 @@ def cn_floor(s):
     return CN.get(s)
 
 
+FW = str.maketrans("０１２３４５６７８９ＡＢＣＤＥＦＧＨＩＪＫＬＭＮＯＰＱＲＳＴＵＶＷＸＹＺ－",
+                   "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ-")
+
+
+def unit_label(raw, floor):
+    """「A棟A09-27F號」→「A09-27F」；「C棟3-03F號」→「C3-03F」；「E2棟7號」→「E2-7F」"""
+    s = (raw or "").translate(FW).replace(" ", "").replace("\u3000", "").rstrip("號").replace("樓", "F")
+    if not s:
+        return ""
+    bldg, _, rest = s.partition("棟") if "棟" in s else ("", "", s)
+    if re.fullmatch(r"0+", bldg):
+        bldg = ""
+    if "-" in rest:
+        unit, _, fl = rest.rpartition("-")
+        if not fl.upper().endswith("F") and fl.isdigit():
+            fl += "F"
+        return (unit if unit.startswith(bldg) else bldg + unit) + "-" + fl
+    if rest.upper().endswith("F"):
+        return f"{bldg}-{rest}" if bldg else rest
+    if rest.isdigit() and floor:
+        return f"{bldg}-{floor}F" if int(rest) in (0, floor) else f"{bldg}{rest}-{floor}F"
+    return s
+
+
 def layout(x):
     parts = [(x["建物現況格局-房"], "房"), (x["建物現況格局-廳"], "廳"), (x["建物現況格局-衛"], "衛")]
     return "".join(f"{int(num(v))}{u}" for v, u in parts if num(v) > 0)
@@ -107,6 +132,7 @@ def enrich(x):
         "交易日期": f"{int(d[:-4]) + 1911}-{d[-4:-2]}-{d[-2:]}" if len(d) >= 7 else d,
         "棟及號": x.get("棟及號", ""), "樓層": x["移轉層次"], "總樓層": x["總樓層數"],
         "樓別": f"{fl}/{x['總樓層數']}" if fl else x["移轉層次"],
+        "戶別": unit_label(x.get("棟及號", ""), fl),
         "建物型態": x["建物型態"], "格局": layout(x), "房數": int(num(x["建物現況格局-房"])),
         "總價萬": round(t / 1e4, 1), "車位數": int(m.group(1)) if m else 0,
         "車位類別": x["車位類別"], "車位總價萬": round(pp / 1e4),
@@ -199,7 +225,7 @@ def area_block(rows):
                       "tmin": min(tt), "tmax": max(tt), "_avg": round(sum(pr) / len(pr), 2),
                       "park_avg": park_avg(rs),
                       "rows": [[r["樓別"], r["單價萬坪"], r["總價萬"], r["格局"], r["權狀總坪"],
-                                r["扣車位坪"], r["車位總價萬"], r["車位數"]] for r in rs]})
+                                r["扣車位坪"], r["車位總價萬"], r["車位數"], r.get("戶別", "")] for r in rs]})
     cards.sort(key=lambda c: -c["_avg"])
     hot = max(cards, key=lambda c: (c["count"], c["_avg"]))
     asc = sorted(cards, key=lambda c: c["_avg"])
@@ -339,10 +365,23 @@ def main():
                 locked[ym] = {"date": today.isoformat(), "source": "excel"}
                 print(f"{ym}：套用手動檔並鎖定")
         elif ym in locked and out.exists() and not first_lock_run:
-            pass
+            lk = locked[ym]
+            if lk.get("source") == "open_data" and lk.get("v") != FMT:
+                # 儀表板格式改版：用鎖定當時的同一批交易重建，筆數與數字不變，只補新欄位
+                # （舊版鎖定沒有記錄交易編號時，改用目前這個月份的交易，並從此記錄下來）
+                if lk.get("ids"):
+                    same = [enrich(store[i]) for i in lk["ids"] if i in store]
+                else:
+                    same = rows_m
+                    lk["ids"] = sorted(r["編號"] for r in rows_m)
+                    lk["count"] = len(rows_m)
+                out.write_text(json.dumps(month_json(m, same, y), ensure_ascii=False), encoding="utf-8")
+                lk["v"] = FMT
+                print(f"{ym}：格式改版，用鎖定時的 {len(same)} 筆交易重建")
         elif month_complete(y, m, seasons, capture_start, today) is True and rows_m:
             out.write_text(json.dumps(month_json(m, rows_m, y), ensure_ascii=False), encoding="utf-8")
-            locked[ym] = {"date": today.isoformat(), "source": "open_data", "count": len(rows_m)}
+            locked[ym] = {"date": today.isoformat(), "source": "open_data", "count": len(rows_m),
+                          "v": FMT, "ids": sorted(r["編號"] for r in rows_m)}
             print(f"{ym}：資料到齊，產生並鎖定（{len(rows_m)} 筆）")
         elif RULES.get("show_preliminary", False) and rows_m and month_complete_from(y, m, seasons, capture_start, today):
             out.write_text(json.dumps(month_json(m, rows_m, y), ensure_ascii=False), encoding="utf-8")
