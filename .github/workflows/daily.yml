@@ -1,0 +1,44 @@
+name: 每日同步實價登錄
+
+on:
+  schedule:
+    - cron: "17 23 * * *"   # 台灣時間每天 07:17
+  workflow_dispatch:         # 可在 Actions 頁面手動執行
+
+permissions:
+  contents: write
+  issues: write
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: 下載與清洗
+        run: python scripts/lvr_sync.py
+
+      - name: 有變更才存檔發布
+        run: |
+          git config user.name "lvr-bot"
+          git config user.email "lvr-bot@users.noreply.github.com"
+          git add data docs
+          if git diff --cached --quiet; then
+            echo "沒有變更"
+          else
+            git commit -m "資料同步 $(TZ=Asia/Taipei date +%F)"
+            git push
+          fi
+
+      - name: 有待審資料就開待審單
+        if: hashFiles('report.md') != ''
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          if grep -q "### 待審" report.md; then
+            gh issue create --title "待審：實價登錄 $(TZ=Asia/Taipei date +%F)" --body-file report.md
+          fi
