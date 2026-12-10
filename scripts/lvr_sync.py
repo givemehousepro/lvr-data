@@ -284,6 +284,7 @@ def main():
 
     manual_bytes = b"".join(p.read_bytes() for p in sorted(MANUAL.glob("*.json"))) if MANUAL.exists() else b""
     digest = hashlib.sha256(current + (ROOT / "config/rules.json").read_bytes() + manual_bytes
+                            + Path(__file__).read_bytes()
                             + ",".join(seasons).encode()).hexdigest()[:16]
     if digest == manifest.get("source_hash") and not force:
         print("官方資料、規則、手動檔都沒有變，結束")
