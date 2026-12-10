@@ -1,9 +1,9 @@
 {
- "updated_at": "2026-12-10T10:48+08:00",
- "source_hash": "6e3b46d55db526d5",
+ "updated_at": "2026-12-10T11:00+08:00",
+ "source_hash": "d44b01668403c5b2",
  "total": 354,
- "kept": 315,
- "review": 2,
+ "kept": 317,
+ "review": 0,
  "excluded": {
   "特殊關係交易": 14,
   "非住宅型態": 16,
