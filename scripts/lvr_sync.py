@@ -133,7 +133,7 @@ def classify(r):
     if m and int(m.group(1)) > 1:
         return "exclude", "多棟S戶"
     for kw, why in RULES["exclude_note_keywords"].items():
-        if kw in r["備註"]:
+        if kw in r["備註"] and not any(e in r["備註"] for e in RULES.get("note_keyword_exceptions", {}).get(kw, [])):
             return "exclude", why
     if r["單價萬坪"] <= 0:
         return "exclude", "無單價"
@@ -176,6 +176,12 @@ def nearest(ps, q):
     return ps[min(int(q * len(ps)), len(ps) - 1)]
 
 
+def park_avg(rs):
+    """單一車位均價（萬）：只算有車位且車位有單獨計價的交易"""
+    ps = [r["車位總價萬"] / r["車位數"] for r in rs if r["車位數"] > 0 and r["車位總價萬"] > 0]
+    return round(sum(ps) / len(ps)) if ps else None
+
+
 def area_block(rows):
     ps = sorted(r["單價萬坪"] for r in rows)
     n = len(ps)
@@ -191,7 +197,9 @@ def area_block(rows):
         pr = [r["單價萬坪"] for r in rs]; tt = [r["總價萬"] for r in rs]
         cards.append({"name": name, "count": len(rs), "pmin": min(pr), "pmax": max(pr),
                       "tmin": min(tt), "tmax": max(tt), "_avg": round(sum(pr) / len(pr), 2),
-                      "rows": [[r["樓別"], r["單價萬坪"], r["總價萬"], r["格局"], r["權狀總坪"]] for r in rs]})
+                      "park_avg": park_avg(rs),
+                      "rows": [[r["樓別"], r["單價萬坪"], r["總價萬"], r["格局"], r["權狀總坪"],
+                                r["扣車位坪"], r["車位總價萬"], r["車位數"]] for r in rs]})
     cards.sort(key=lambda c: -c["_avg"])
     hot = max(cards, key=lambda c: (c["count"], c["_avg"]))
     asc = sorted(cards, key=lambda c: c["_avg"])
