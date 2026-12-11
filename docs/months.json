@@ -2,7 +2,7 @@
  "years": [
   2026
  ],
- "updated_at": "2026-12-11T09:14+08:00",
+ "updated_at": "2026-12-11T09:20+08:00",
  "months": [
   {
    "year": 2026,
@@ -84,6 +84,15 @@
    "status": "完整",
    "source": "excel",
    "locked_at": "2026-12-10"
+  },
+  {
+   "year": 2026,
+   "m": 10,
+   "label": "10 月",
+   "ym": "202610",
+   "status": "完整",
+   "source": "excel",
+   "locked_at": "2026-12-11"
   }
  ]
 }
