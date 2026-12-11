@@ -263,8 +263,11 @@ def covered(day, seasons, capture_start, today):
 
 
 def month_complete(y, m, seasons, capture_start, today):
-    """依品牌規則：M 月資料在 M+2 月 11 日那批發布後公布；期間每一批都要有抓到才算完整"""
-    start = date(y, m, 1)
+    """依品牌規則：M 月資料在 M+2 月 11 日那批發布後公布。
+    預售屋批次是「依交易日期」分段發布（官方公告：12/11 那批＝交易日期 10/21～10/31，已用實際資料核對），
+    M 月的交易落在 M+1 月 21 日、M+2 月 1 日、M+2 月 11 日這三批 → 這三批都有抓到才算完整"""
+    ny, nm = (y + 1, 1) if m == 12 else (y, m + 1)
+    start = date(ny, nm, 21)
     pd = RULES.get("publish_day", 11)
     end = date(y + (m + 2 > 12), (m + 1) % 12 + 1, pd)
     if end > today:
