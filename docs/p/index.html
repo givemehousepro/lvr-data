@@ -71,6 +71,16 @@ table.g td.sp b,table.g td.sp span{color:#777}
 .shops button b{display:block;font-family:Montserrat;font-weight:900;font-size:15px}
 .shops button span{font-size:11px;font-weight:700}
 
+.stk{position:fixed;top:0;left:0;right:0;z-index:10;background:#fff;border-bottom:3px solid var(--ink);box-shadow:0 3px 0 rgba(0,0,0,.08);display:none}
+.stk.on{display:block}
+.stk .stabs{display:flex;gap:6px;padding:6px 16px;overflow-x:auto;white-space:nowrap}
+.stk .stabs .tab{min-height:32px;padding:2px 10px;font-size:13px;border-width:2px}
+.stk .sr{box-sizing:border-box;display:flex;margin:0 16px;border-left:3px solid var(--ink);border-right:3px solid var(--ink);overflow:hidden;background:var(--ink)}
+.stk .sf{flex:none;background:var(--ink);color:#fff;font-weight:900;font-size:12px;display:flex;align-items:center;justify-content:center;border-right:3px solid #fff;position:relative;z-index:1}
+.stk .sv{flex:1;overflow:hidden}
+.stk .si{display:flex;will-change:transform}
+.stk .sc{flex:none;color:#fff;font-weight:900;font-size:13px;text-align:center;padding:3px 2px;line-height:1.2;border-right:1.5px solid #fff;box-sizing:border-box}
+.stk .sc small{display:block;font-size:10px;font-weight:500;color:var(--y)}
 .dcw{position:fixed;inset:0;z-index:20;display:none;align-items:flex-end;justify-content:center;background:rgba(0,0,0,.3);padding:14px}
 .dcw.on{display:flex}
 @media(min-width:701px){.dcw{align-items:center}}
@@ -93,6 +103,7 @@ table.g td.sp b,table.g td.sp span{color:#777}
 </head>
 <body>
 <div class="hd"><h1 id="title">樓層成交表</h1><small id="sub">載入中…</small></div>
+<div class="stk" id="stk" aria-hidden="true"></div>
 <div id="app"><div class="empty">資料載入中…</div></div>
 <div class="dcw" id="dcw"><div class="dc" id="dc" role="dialog" aria-modal="true" aria-label="這一戶的細節"></div></div>
 
@@ -233,7 +244,34 @@ function render(){
     <div class="notes"><b>怎麼看：</b>每格是一戶：大字是單價（萬/坪，已扣車位），下面是總價（<b>P</b>＝含車位）和成交年月；顏色越深越貴。左上角「最高／最低」是全案單價最高與最低，右上角紅色「新」是本月新公布。<b>點格子看這一戶的細節。</b>灰色「—」代表目前沒有成交登錄。左右滑動看其他戶，樓層欄固定不動。<br>
       <b>資料說明：</b>內政部實價登錄，累積戰神實價登錄 2026 年 1 月起所有已公布月份，同一戶有多筆時顯示最近一筆一般成交。特殊關係、毛胚、事務所用途標「殊」，一樓店面標「店」，只顯示、不計算；解約不顯示。${S.unplaced ? `另有 ${S.unplaced} 筆戶別無法對應樓層，已計入統計但不在格子裡。` : ''}</div>`;
   document.querySelectorAll('.tab').forEach(t => t.onclick = () => { TAB = t.dataset.b; render(); });
+  buildStk(blds);
   document.querySelectorAll('[data-i]').forEach(el => { el.onclick = () => openDetail(+el.dataset.i); el.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openDetail(+el.dataset.i); } }; });
+}
+
+function buildStk(blds){
+  const st = $('stk'), gw = document.querySelector('.gw'), tb = gw && gw.querySelector('thead');
+  if (!gw || !tb) { st.classList.remove('on'); st.innerHTML = ''; return; }
+  let C = cols(); if (TAB !== 'all') C = C.filter(c => c.b === TAB);
+  st.innerHTML = (blds.length > 1 ? `<div class="stabs">${['all', ...blds].map(b => `<button class="tab" tabindex="-1" data-b="${esc(b)}" aria-pressed="${b === TAB}">${b === 'all' ? '全部' : b === '其他' ? '其他' : b === '號' ? '未分棟' : esc(b) + ' 棟'}</button>`).join('')}</div>` : '') +
+    `<div class="sr"><div class="sf">樓層</div><div class="sv"><div class="si">${C.map(c => `<div class="sc">${esc(c.key)}<small>${c.lay ? esc(c.lay) : '—'}</small></div>`).join('')}</div></div></div>`;
+  st.querySelectorAll('.tab').forEach(t => t.onclick = () => { TAB = t.dataset.b; render(); const g = document.querySelector('.gw'); if (g) scrollTo(0, g.getBoundingClientRect().top + scrollY - st.offsetHeight + 1); });
+  const si = st.querySelector('.si');
+  const size = () => {
+    const ths = tb.querySelectorAll('th');
+    st.querySelector('.sf').style.width = ths[0].getBoundingClientRect().width + 'px';
+    si.querySelectorAll('.sc').forEach((d, k) => d.style.width = ths[k + 1].getBoundingClientRect().width + 'px');
+    st.querySelector('.sr').style.marginLeft = gw.getBoundingClientRect().left + 'px';
+    st.querySelector('.sr').style.width = gw.getBoundingClientRect().width + 'px';
+  };
+  const sync = () => { si.style.transform = `translateX(${-gw.scrollLeft}px)`; };
+  const show = () => {
+    const tr = tb.getBoundingClientRect(), gr = gw.getBoundingClientRect();
+    const on = tr.bottom < 0 && gr.bottom > st.offsetHeight + 40;
+    if (on !== st.classList.contains('on')) { st.classList.toggle('on', on); if (on) { size(); sync(); } }
+  };
+  gw.addEventListener('scroll', sync, {passive: true});
+  window.onscroll = show; window.onresize = () => { size(); show(); };
+  size(); sync(); show();
 }
 
 function tips(r){
