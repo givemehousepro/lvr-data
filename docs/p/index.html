@@ -211,7 +211,8 @@ function grid(){
 function render(){
   const m0 = S.months[0], m1 = S.months[S.months.length - 1];
   $('title').innerHTML = `<span>${esc(D.name)}</span>・樓層成交表`;
-  $('sub').textContent = `${D.area}｜累積 ${m0.slice(0,4)}/${+m0.slice(4)} ～ ${m1.slice(0,4)}/${+m1.slice(4)} 已公布成交｜每月 11 日自動加入新月份`;
+  const span = m0 === m1 ? `${m0.slice(0,4)}/${+m0.slice(4)}` : `${m0.slice(0,4)}/${+m0.slice(4)} ～ ${m1.slice(0,4)}/${+m1.slice(4)}`;
+  $('sub').textContent = `${D.area}｜累積 ${span} 已公布成交｜每月 11 日自動加入新月份`;
   const d = S.distAvg ? (S.avg / S.distAvg - 1) * 100 : null;
   const blds = [...new Set(cols().map(c => c.b))];
   const sp = [S.sp ? `${S.sp} 筆特殊交易（殊）` : '', S.shop ? `${S.shop} 筆店面（店）` : ''].filter(Boolean).join('、');
