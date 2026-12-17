@@ -1,0 +1,273 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>樓層成交表｜戰神實價登錄</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@500;700;900&family=Montserrat:wght@700;900&display=swap" rel="stylesheet">
+<style>
+/* 樓層成交表：戰神實價登錄的建案明細頁。儀表板用 iframe 彈出，之後文章區塊也用這頁 */
+:root{--y:#facc15;--ink:#111;--mut:#555}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:#fff;color:var(--ink);font:16px/1.55 'Noto Sans TC','Noto Sans CJK TC',sans-serif;overflow-x:clip}
+.num{font-family:Montserrat,'Noto Sans TC',sans-serif;font-weight:900}
+.hd{background:var(--ink);color:#fff;padding:10px 16px}
+.hd h1{margin:0;font-size:22px;font-weight:900;line-height:1.25}
+.hd h1 span{color:var(--y)}
+.hd small{display:block;font-size:12px;color:#ccc}
+.kp{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;padding:16px 16px 4px}
+.kp .k{border:3px solid var(--ink);padding:8px 12px;box-shadow:4px 4px 0 var(--ink);background:#fff}
+.kp .k.y{background:var(--y)}
+.kp span{display:block;font-size:13px;font-weight:700}
+.kp b{font-size:28px;line-height:1.15;white-space:nowrap}
+.kp small{font-size:13px;font-weight:700}
+.kp p{margin:2px 0 0;font-size:12px;color:#444;line-height:1.4}
+.spn{margin:12px 16px 0;font-size:13px;font-weight:700;background:#f4f4f2;border:2px dashed #999;padding:6px 10px}
+.tabs{display:flex;gap:8px;padding:14px 16px 0;flex-wrap:wrap}
+.tab{font:inherit;font-weight:900;font-size:14px;padding:6px 14px;border:3px solid var(--ink);background:#fff;cursor:pointer;min-height:40px}
+.tab[aria-pressed=true]{background:var(--ink);color:var(--y)}
+.legend{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:10px 16px 0;font-size:13px;font-weight:700}
+.legend i{display:inline-block;width:26px;height:14px;border:1.5px solid var(--ink)}
+.legend .bd{font-size:11px;padding:0 4px}
+.notes{padding:12px 16px 20px;font-size:13px;color:#444;line-height:1.7}
+.notes b{color:var(--ink)}
+.empty{padding:40px 16px;text-align:center;font-weight:700}
+.btn{font:inherit;font-weight:900;font-size:15px;padding:8px 14px;border:3px solid var(--ink);background:#fff;cursor:pointer;box-shadow:3px 3px 0 var(--ink);min-height:44px;display:inline-flex;align-items:center;gap:6px;color:var(--ink);text-decoration:none}
+.btn.y{background:var(--y)}
+.tab:focus-visible,.btn:focus-visible,td.ck:focus-visible,.x:focus-visible{outline:3px solid #2563eb;outline-offset:2px}
+@media(max-width:700px){.kp{grid-template-columns:repeat(2,minmax(0,1fr))}.kp b{font-size:22px}.hd h1{font-size:19px}}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+
+.gw{overflow-x:auto;border:3px solid var(--ink);background:#fff;-webkit-overflow-scrolling:touch}
+table.g{border-collapse:separate;border-spacing:0;font-size:12px;min-width:100%}
+table.g th,table.g td{border-right:1.5px solid var(--ink);border-bottom:1.5px solid var(--ink);text-align:center;padding:3px 4px;min-width:74px;height:56px}
+table.g thead th{background:var(--ink);color:#fff;font-weight:900;font-size:14px;height:auto;padding:5px 4px}
+table.g thead th small{display:block;font-size:11px;font-weight:500;color:var(--y)}
+table.g thead th small.ca{color:#fff;font-weight:700}
+table.g .fl{position:sticky;left:0;z-index:2;background:#fff;font-weight:900;font-size:13px;min-width:46px;border-right:3px solid var(--ink)}
+table.g thead .fl{background:var(--ink);z-index:4}
+table.g .fl small.top{display:block;font-size:10px;background:var(--ink);color:var(--y);padding:0 2px;margin-top:2px}
+table.g td.e{background:#f4f4f2;color:#bbb;font-size:11px}
+table.g td.s{color:var(--ink);line-height:1.15;position:relative}
+table.g td.s b{display:block;font-family:Montserrat,'Noto Sans TC';font-weight:900;font-size:15px}
+table.g td.s span{display:block;font-size:11px;font-weight:700}
+table.g td.s em{display:block;font-style:normal;font-size:10px;color:#333}
+table.g td.ck{cursor:pointer}
+table.g td.ck:hover{outline:3px solid var(--ink);outline-offset:-3px}
+table.g td.sp{background:repeating-linear-gradient(135deg,#ececec 0 6px,#f8f8f8 6px 12px);color:#777}
+table.g td.sp b,table.g td.sp span{color:#777}
+.cn{position:absolute;top:0;font-style:normal;font-size:10px;font-weight:900;padding:0 3px;line-height:1.4}
+.cn.nw{right:0;background:#e11d48;color:#fff}
+.cn.hi{left:0;background:var(--ink);color:var(--y)}
+.cn.lo{left:0;background:#fff;color:var(--ink);box-shadow:inset 0 0 0 1.5px var(--ink)}
+.cn.sx{left:0;background:#777;color:#fff}
+.pk{font-style:normal;display:inline-block;border:1.5px solid var(--ink);font-size:9px;font-weight:900;line-height:1;padding:1px 2px;margin-left:3px;vertical-align:1px;background:#fff}
+.shops{margin-top:10px;border:3px solid var(--ink)}
+.shops h3{margin:0;background:#777;color:#fff;font-size:14px;font-weight:900;padding:4px 10px}
+.shops div{display:flex;flex-wrap:wrap}
+.shops button{font:inherit;border:0;border-right:1.5px solid var(--ink);border-bottom:1.5px solid var(--ink);background:repeating-linear-gradient(135deg,#ececec 0 6px,#f8f8f8 6px 12px);min-width:96px;padding:4px 8px;cursor:pointer;color:#555;text-align:center;line-height:1.2}
+.shops button b{display:block;font-family:Montserrat;font-weight:900;font-size:15px}
+.shops button span{font-size:11px;font-weight:700}
+
+.dcw{position:fixed;inset:0;z-index:20;display:none;align-items:flex-end;justify-content:center;background:rgba(0,0,0,.3);padding:14px}
+.dcw.on{display:flex}
+@media(min-width:701px){.dcw{align-items:center}}
+.dc{width:min(420px,100%);padding:14px 16px;background:#fff;border:3px solid var(--ink);box-shadow:5px 5px 0 var(--ink)}
+.dc-h{display:flex;align-items:center;gap:8px;flex-wrap:wrap;border-bottom:3px solid var(--ink);padding-bottom:8px;margin-bottom:8px}
+.dc-h b{font-size:22px;font-weight:900}
+.dc-h .lay{font-weight:700;color:#444}
+.dc-h .tg{background:var(--ink);color:var(--y);font-size:12px;font-weight:900;padding:1px 6px}
+.dc-h .tg.g{background:#777;color:#fff}
+.x{font:inherit;font-size:18px;font-weight:900;width:40px;height:40px;border:2px solid var(--ink);background:#fff;cursor:pointer;margin-left:auto}
+.dc-r{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}
+.dc-r span{width:44px;font-weight:700;color:#444}
+.dc-r b{font-size:26px}
+.dc-r small{font-weight:700}
+.dc-sub{font-size:14px;color:#333;padding-left:52px;line-height:1.7}
+.dc-tip{background:#fef9c3;border:2px solid var(--ink);padding:6px 10px;margin:10px 0;font-size:14px;font-weight:700}
+.dc-tip.g{background:#f1f1f1}
+.dc-tip p{margin:2px 0}
+</style>
+</head>
+<body>
+<div class="hd"><h1 id="title">樓層成交表</h1><small id="sub">載入中…</small></div>
+<div id="app"><div class="empty">資料載入中…</div></div>
+<div class="dcw" id="dcw"><div class="dc" id="dc" role="dialog" aria-modal="true" aria-label="這一戶的細節"></div></div>
+
+<script>
+{
+const Q = new URLSearchParams(location.search);
+const NAME = Q.get('n') || '', AREA = Q.get('a') || '';
+const ARTQ = Q.get('art') || '';
+const ART = /^https:\/\/(www\.)?givemehouse(pro)?\.com\//.test(ARTQ) ? ARTQ : '';
+const SCALE = ['#fef9c3','#fde68a','#facc15','#f59e0b','#ea8a0c'];
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const f2 = v => Number(v).toFixed(2);
+const ymTxt = ym => ym.slice(2,4) + '/' + ym.slice(4);
+let D = null, S = null, TAB = 'all';
+
+async function load(){
+  try {
+    const idx = await (await fetch('index.json', {cache: 'no-cache'})).json();
+    const key = AREA ? `${AREA}|${NAME}` : Object.keys(idx.projects).find(k => k.split('|')[1] === NAME);
+    const it = key && idx.projects[key];
+    if (!it) throw new Error('nf');
+    D = await (await fetch(`data/${it.id}.json`, {cache: 'no-cache'})).json();
+  } catch (e) {
+    $('title').textContent = NAME ? `${NAME}・樓層成交表` : '樓層成交表';
+    $('sub').textContent = '';
+    $('app').innerHTML = '<div class="empty">找不到這個建案的已公布成交資料。</div>';
+    return;
+  }
+  S = stats();
+  const blds = [...new Set(cols().map(c => c.b))];
+  TAB = (window.innerWidth <= 700 && blds.length > 1) ? blds[0] : 'all';
+  render();
+}
+
+function stats(){
+  const N = D.rows.filter(r => !r.tag);
+  const avg = N.reduce((a,r)=>a+r.p,0)/N.length;
+  const byM = {}; N.forEach(r => byM[r.ym] = (byM[r.ym]||0)+1);
+  let w = 0, s = 0; Object.entries(byM).forEach(([m,c]) => { if (D.dist[m]) { s += D.dist[m]*c; w += c; } });
+  const st = {}; N.filter(r => r.st && r.f).forEach(r => (st[r.st] = st[r.st]||[]).push(r));
+  let num = 0, den = 0, used = 0;
+  Object.values(st).forEach(rs => {
+    if (new Set(rs.map(r=>r.f)).size < 2) return;
+    const mf = rs.reduce((a,r)=>a+r.f,0)/rs.length, mp = rs.reduce((a,r)=>a+r.p,0)/rs.length;
+    rs.forEach(r => { num += (r.f-mf)*(r.p-mp); den += (r.f-mf)**2; }); used++;
+  });
+  const ps = N.map(r=>r.p).sort((a,b)=>a-b);
+  const q = k => ps[Math.min(ps.length-1, Math.floor(k*ps.length))];
+  const pks = N.filter(r => r.pn > 0 && r.pk > 0).map(r => r.pk / r.pn);
+  return {n: N.length, avg, distAvg: w ? s/w : null, slope: (used >= 2 && den > 0) ? num/den : null, used,
+    months: Object.keys(byM).sort(), tf: Math.max(...D.rows.map(r => r.tf || 0), ...D.rows.map(r => r.f || 0)),
+    cuts: [q(.2), q(.4), q(.6), q(.8)], min: ps[0], max: ps[ps.length-1],
+    unplaced: N.filter(r => !r.st || !r.f).length,
+    sp: D.rows.filter(r => r.tag === '殊').length, shop: D.rows.filter(r => r.tag === '店').length,
+    pkAvg: pks.length ? pks.reduce((a,b)=>a+b,0)/pks.length : null};
+}
+const color = p => SCALE[S.cuts.filter(c => p >= c).length];
+const mode = a => { const c = {}; a.forEach(x => c[x] = (c[x]||0)+1); return Object.entries(c).sort((x,y)=>y[1]-x[1])[0][0]; };
+
+function cols(){
+  const placed = D.rows.filter(r => r.st && r.f), by = {}, odd = new Set();
+  placed.forEach(r => { const m = r.st.match(/^([A-Za-z]*)(\d+)$/); if (m) (by[m[1]] = by[m[1]] || new Set()).add(+m[2]); else odd.add(r.st); });
+  const out = [];
+  const mk = (b, key) => {
+    const rs = placed.filter(r => r.st === key && !r.tag);
+    return {b: b || '號', key,
+      lay: rs.length ? mode(rs.map(r => (String(r.lay).match(/^\d+房/) || [''])[0]).filter(Boolean).concat([''])) : '',
+      hp: rs.length ? Math.round(rs.reduce((a,r)=>a+r.hp,0)/rs.length) : null,
+      avg: rs.length ? rs.reduce((a,r)=>a+r.p,0)/rs.length : null};
+  };
+  Object.keys(by).sort().forEach(b => {
+    const ns = [...by[b]].sort((x,y)=>x-y);
+    const keys = new Set(placed.filter(r => r.st.match(new RegExp('^' + b + '\\d+$'))).map(r => r.st));
+    for (let n = ns[0]; n <= ns[ns.length-1] && n - ns[0] < 60; n++) {
+      const key = [...keys].find(k => +k.slice(b.length) === n) || (b + n);
+      out.push(mk(b, key));
+    }
+  });
+  [...odd].sort().forEach(k => out.push(mk('其他', k)));
+  return out;
+}
+
+function grid(){
+  let C = cols();
+  if (TAB !== 'all') C = C.filter(c => c.b === TAB);
+  const placed = D.rows.filter(r => r.st && r.f);
+  const cell = {};
+  placed.forEach(r => {
+    const k = r.st + '-' + r.f, o = cell[k];
+    if (!o) { cell[k] = r; return; }
+    if (!!o.tag !== !!r.tag) { if (o.tag) cell[k] = r; return; }   // 一般成交優先
+    if (r.ym > o.ym) cell[k] = r;
+  });
+  const lo = Math.min(2, ...placed.map(r => r.f));
+  let h = `<div class="gw"><table class="g"><thead><tr><th class="fl">樓層</th>` +
+    C.map(c => `<th>${esc(c.key)}<small>${c.lay ? esc(c.lay) + ' ' + c.hp + '坪' : '—'}</small>${c.avg ? `<small class="ca">均 ${c.avg.toFixed(1)}</small>` : ''}</th>`).join('') + '</tr></thead><tbody>';
+  for (let f = S.tf; f >= lo; f--) {
+    h += `<tr><td class="fl">${f}F${f === S.tf ? '<small class="top">頂樓</small>' : ''}</td>` + C.map(c => {
+      const r = cell[c.key + '-' + f];
+      if (!r) return '<td class="e">—</td>';
+      const i = D.rows.indexOf(r);
+      if (r.tag) return `<td class="s ck sp" tabindex="0" role="button" data-i="${i}" aria-label="${esc(r.u)} ${r.tag === '店' ? '店面' : '特殊交易'}，未列入計算"><i class="cn sx">${r.tag}</i><b>${r.p.toFixed(1)}</b><span>${Math.round(r.t).toLocaleString()}萬</span><em>${ymTxt(r.ym)}</em></td>`;
+      const nw = r.ym === D.latest ? '<i class="cn nw">新</i>' : '';
+      const ex = r.p === S.max ? '<i class="cn hi">最高</i>' : r.p === S.min ? '<i class="cn lo">最低</i>' : '';
+      return `<td class="s ck" tabindex="0" role="button" data-i="${i}" aria-label="${esc(r.u)} 單價 ${f2(r.p)}" style="background:${color(r.p)}">${nw}${ex}<b>${r.p.toFixed(1)}</b><span>${Math.round(r.t).toLocaleString()}萬${r.pn > 0 ? '<i class="pk">P</i>' : ''}</span><em>${ymTxt(r.ym)}</em></td>`;
+    }).join('') + '</tr>';
+  }
+  h += '</tbody></table></div>';
+  const shops = D.rows.filter(r => r.tag === '店' && !(r.st && r.f));
+  if (shops.length && TAB === 'all') h += `<div class="shops"><h3>1F 店面（未列入計算）</h3><div>` +
+    shops.map(r => `<button data-i="${D.rows.indexOf(r)}">${esc(r.u)}<b>${r.p.toFixed(1)}</b><span>${Math.round(r.t).toLocaleString()}萬・${ymTxt(r.ym)}</span></button>`).join('') + '</div></div>';
+  return h;
+}
+
+function render(){
+  const m0 = S.months[0], m1 = S.months[S.months.length - 1];
+  $('title').innerHTML = `<span>${esc(D.name)}</span>・樓層成交表`;
+  $('sub').textContent = `${D.area}｜累積 ${m0.slice(0,4)}/${+m0.slice(4)} ～ ${m1.slice(0,4)}/${+m1.slice(4)} 已公布成交｜每月 11 日自動加入新月份`;
+  const d = S.distAvg ? (S.avg / S.distAvg - 1) * 100 : null;
+  const blds = [...new Set(cols().map(c => c.b))];
+  const sp = [S.sp ? `${S.sp} 筆特殊交易（殊）` : '', S.shop ? `${S.shop} 筆店面（店）` : ''].filter(Boolean).join('、');
+  $('app').innerHTML = `
+    <div class="kp">
+      <div class="k"><span>累積成交</span><b class="num">${S.n}</b> <small>筆</small><p>${S.months.length} 個月</p></div>
+      <div class="k y"><span>均價</span><b class="num">${f2(S.avg)}</b> <small>萬/坪</small><p>最低 ${f2(S.min)}～最高 ${f2(S.max)}</p></div>
+      <div class="k"><span>比${esc(D.area)}均價</span><b class="num">${d === null ? '—' : (d >= 0 ? '+' : '−') + Math.abs(d).toFixed(1) + '%'}</b><p>${d === null ? '無區域資料' : `${d >= 0 ? '高於' : '低於'}同期區域均價 ${f2(S.distAvg)}`}</p></div>
+      <div class="k"><span>每升一層</span>${S.slope === null ? '<b style="font-size:20px">資料累積中</b><p>同一戶別需有 2 個以上樓層成交</p>' : `<b class="num">${S.slope >= 0 ? '+' : '−'}${Math.abs(S.slope).toFixed(2)}</b> <small>萬/坪</small><p>依 ${S.used} 個戶別、同戶不同樓層計算</p>`}</div>
+    </div>
+    ${sp ? `<div class="spn">另有 ${sp}，灰色斜線標示，未列入上面的計算</div>` : ''}
+    ${blds.length > 1 ? `<div class="tabs" role="group" aria-label="切換棟別">${['all', ...blds].map(b => `<button class="tab" data-b="${esc(b)}" aria-pressed="${b === TAB}">${b === 'all' ? '全部' : b === '其他' ? '其他' : b === '號' ? '未分棟' : esc(b) + ' 棟'}</button>`).join('')}</div>` : ''}
+    <div class="legend">單價：<span>低</span>${SCALE.map(s => `<i style="background:${s}"></i>`).join('')}<span>高</span>
+      <span style="font-weight:500;color:#555">（${f2(S.min)}～${f2(S.max)} 萬/坪，依本案分 5 級）</span>
+      <b class="bd" style="background:var(--ink);color:var(--y)">最高</b><b class="bd" style="border:1.5px solid var(--ink)">最低</b>
+      <b class="bd" style="background:#e11d48;color:#fff">新</b>${sp ? '<b class="bd" style="background:#777;color:#fff">殊／店</b>' : ''}</div>
+    <div style="padding:10px 16px 0">${grid()}</div>
+    <div class="notes"><b>怎麼看：</b>每格是一戶：大字是單價（萬/坪，已扣車位），下面是總價（<b>P</b>＝含車位）和成交年月；顏色越深越貴。左上角「最高／最低」是全案單價最高與最低，右上角紅色「新」是本月新公布。<b>點格子看這一戶的細節。</b>灰色「—」代表目前沒有成交登錄。左右滑動看其他戶，樓層欄固定不動。<br>
+      <b>資料說明：</b>內政部實價登錄，累積戰神實價登錄 2026 年 1 月起所有已公布月份，同一戶有多筆時顯示最近一筆一般成交。特殊關係、毛胚、事務所用途標「殊」，一樓店面標「店」，只顯示、不計算；解約不顯示。${S.unplaced ? `另有 ${S.unplaced} 筆戶別無法對應樓層，已計入統計但不在格子裡。` : ''}</div>`;
+  document.querySelectorAll('.tab').forEach(t => t.onclick = () => { TAB = t.dataset.b; render(); });
+  document.querySelectorAll('[data-i]').forEach(el => { el.onclick = () => openDetail(+el.dataset.i); el.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openDetail(+el.dataset.i); } }; });
+}
+
+function tips(r){
+  const out = [], N = D.rows.filter(x => !x.tag);
+  if (r.p === S.max) out.push('全案單價最高的一戶'); else if (r.p === S.min) out.push('全案單價最低的一戶');
+  const d = (r.p / S.avg - 1) * 100;
+  out.push(Math.abs(d) >= 0.5 ? `比本案均價${d > 0 ? '高' : '低'} ${Math.abs(d).toFixed(1)}%` : '跟本案均價差不多');
+  const same = N.filter(x => x.st && x.st === r.st && x.f && x.f !== r.f).sort((a,b) => Math.abs(a.f - r.f) - Math.abs(b.f - r.f));
+  if (same.length) { const o = same[0], df = r.p - o.p; out.push(`比同戶 ${o.f}F ${df >= 0 ? '高' : '低'} ${Math.abs(df).toFixed(2)} 萬/坪`); }
+  else if (r.f && r.f === r.tf) out.push('頂樓戶常附露臺或較高樓高，單價通常偏高');
+  else if (r.pn > 0 && S.pkAvg) { const me = r.pk / r.pn; if (Math.abs(me / S.pkAvg - 1) >= .1) out.push(`車位比本案平均${me > S.pkAvg ? '貴' : '便宜'} ${Math.round(Math.abs(me - S.pkAvg))} 萬`); }
+  return out.slice(0, 2);
+}
+function openDetail(i){
+  const r = D.rows[i]; if (!r) return;
+  const house = r.t - (r.pk || 0), isTop = r.f && r.f === r.tf;
+  const other = !r.tag && D.rows.some(x => x !== r && x.tag && x.st === r.st && x.f === r.f);
+  const tip = r.tag
+    ? `<div class="dc-tip g"><p>${r.tag === '店' ? '🏪 一樓店面：單價和住宅差很多，不列入住宅行情計算' : `⚠️ ${esc(r.why)}：可能是親友、員工購屋或非一般住宅用途，價格通常不代表市場行情，不列入計算`}</p></div>`
+    : `<div class="dc-tip">${tips(r).map(t => `<p>💡 ${esc(t)}</p>`).join('')}${other ? '<p>ℹ️ 此戶另有特殊交易紀錄</p>' : ''}</div>`;
+  $('dc').innerHTML = `
+    <div class="dc-h"><b>${esc(r.u || '戶別未登錄')}</b>${isTop ? '<span class="tg">頂樓</span>' : ''}${r.tag ? `<span class="tg g">${r.tag === '店' ? '店面' : '特殊交易'}</span>` : ''}<span class="lay">${esc(r.lay)}</span><button class="x" id="dcx" aria-label="關閉">✕</button></div>
+    <div class="dc-r"><span>單價</span><b class="num">${f2(r.p)}</b><small>萬/坪${r.tag ? '（不列入計算）' : ''}</small></div>
+    <div class="dc-r"><span>總價</span><b class="num">${Math.round(r.t).toLocaleString()}</b><small>萬（${ymTxt(r.ym)} 成交）</small></div>
+    <div class="dc-sub">├ 房屋　${Math.round(house).toLocaleString()} 萬（${r.hp} 坪，權狀 ${r.ap} 坪）</div>
+    <div class="dc-sub">└ 車位　${r.pn > 0 ? `${Math.round(r.pk)} 萬${r.pn > 1 ? `（${r.pn} 位）` : ''}` : '無'}</div>
+    ${tip}
+    ${ART ? `<a class="btn y" href="${esc(ART)}" target="_blank" rel="noopener">✍️ 看 in戰神 賞屋文章</a>` : ''}`;
+  $('dcw').classList.add('on'); $('dcx').onclick = closeDetail; $('dcx').focus();
+}
+function closeDetail(){ $('dcw').classList.remove('on'); }
+$('dcw').addEventListener('click', e => { if (e.target === $('dcw')) closeDetail(); });
+document.addEventListener('keydown', e => { if (e.key === 'Escape') { if ($('dcw').classList.contains('on')) closeDetail(); else try { parent.postMessage({lvr: 'close'}, '*'); } catch (_) {} } });
+load();
+}
+</script>
+</body>
+</html>

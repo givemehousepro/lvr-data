@@ -32,6 +32,9 @@ jobs:
       - name: 下載與清洗
         run: python scripts/lvr_sync.py
 
+      - name: 整理樓層成交表
+        run: python scripts/build_projects.py
+
       - name: 有變更才存檔發布
         run: |
           git config user.name "lvr-bot"

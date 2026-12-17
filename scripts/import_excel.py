@@ -4,6 +4,7 @@
 用在開放資料還沒補齊的月份，輸出到 manual/data_YYYYMM.json。
 
 用法：python3 scripts/import_excel.py 2026 10 檔案1.xlsx 檔案2.xlsx ...
+      加 --special-only：只產生樓層成交表用的特殊交易／店面檔（manual/special_YYYYMM.json），不動月份檔
 扣車位坪數 =（總價 − 車位總價）÷ 單價（官方單價本來就已扣除車位）
 """
 import json, re, sys
@@ -12,6 +13,7 @@ import openpyxl
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import lvr_sync as L
+from build_projects import special_tag, row_of
 
 COLS = {"建物坐落": 0, "棟及號": 1, "建案名稱": 2, "交易日期": 3, "總價": 4, "單價": 5, "總面積": 6,
         "型態": 8, "樓別": 9, "交易筆棟數": 11, "格局": 12, "車位總價": 13, "解約": 16, "備註": 17}
@@ -65,8 +67,10 @@ def to_record(r, year, month):
 
 
 def main():
-    year, month, files = int(sys.argv[1]), int(sys.argv[2]), sys.argv[3:]
-    kept, excluded, seen = [], {}, set()
+    only_special = "--special-only" in sys.argv
+    args = [a for a in sys.argv[1:] if not a.startswith("--")]
+    year, month, files = int(args[0]), int(args[1]), args[2:]
+    kept, excluded, seen, special = [], {}, set(), []
     for f in files:
         rows = list(openpyxl.load_workbook(f, read_only=True, data_only=True).active.iter_rows(values_only=True))
         start = next(i for i, r in enumerate(rows) if r and r[0] == "建物坐落") + 1
@@ -82,6 +86,15 @@ def main():
                 kept.append(rec)
             else:
                 excluded[why or "待審"] = excluded.get(why or "待審", 0) + 1
+                t = special_tag(rec, why) if st == "exclude" else None
+                if t:
+                    special.append({"行政區": rec["行政區"], "建案": rec["建案"], "row": row_of(rec), "tag": t[0], "why": t[1]})
+    sp = L.MANUAL / f"special_{year}{month:02d}.json"
+    sp.parent.mkdir(exist_ok=True)
+    sp.write_text(json.dumps(special, ensure_ascii=False), encoding="utf-8")
+    print(f"{sp.name}：特殊交易／店面 {len(special)} 筆")
+    if only_special:
+        return
     out = L.month_json(month, kept, year)
     p = L.MANUAL / f"data_{year}{month:02d}.json"
     p.parent.mkdir(exist_ok=True)
