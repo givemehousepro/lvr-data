@@ -81,10 +81,9 @@ table.g td.sp b,table.g td.sp span{color:#777}
 .stk .si{display:flex;will-change:transform}
 .stk .sc{flex:none;color:#fff;font-weight:900;font-size:13px;text-align:center;padding:3px 2px;line-height:1.2;border-right:1.5px solid #fff;box-sizing:border-box}
 .stk .sc small{display:block;font-size:10px;font-weight:500;color:var(--y)}
-.dcw{position:fixed;inset:0;z-index:20;display:none;align-items:flex-end;justify-content:center;background:rgba(0,0,0,.3);padding:14px}
+.dcw{position:fixed;inset:0;z-index:20;display:none;align-items:center;justify-content:center;background:rgba(0,0,0,.35);padding:14px;overflow-y:auto}
 .dcw.on{display:flex}
-@media(min-width:701px){.dcw{align-items:center}}
-.dc{width:min(420px,100%);padding:14px 16px;background:#fff;border:3px solid var(--ink);box-shadow:5px 5px 0 var(--ink)}
+.dc{width:min(420px,100%);max-height:calc(100% - 8px);overflow-y:auto;margin:auto;padding:14px 16px;background:#fff;border:3px solid var(--ink);box-shadow:5px 5px 0 var(--ink)}
 .dc-h{display:flex;align-items:center;gap:8px;flex-wrap:wrap;border-bottom:3px solid var(--ink);padding-bottom:8px;margin-bottom:8px}
 .dc-h b{font-size:22px;font-weight:900}
 .dc-h .lay{font-weight:700;color:#444}
