@@ -31,8 +31,13 @@ body{margin:0;background:#fff;color:var(--ink);font:16px/1.55 'Noto Sans TC','No
 .legend{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:10px 16px 0;font-size:13px;font-weight:700}
 .legend i{display:inline-block;width:26px;height:14px;border:1.5px solid var(--ink)}
 .legend .bd{font-size:11px;padding:0 4px}
-.notes{padding:12px 16px 20px;font-size:13px;color:#444;line-height:1.7}
-.notes b{color:var(--ink)}
+.hlp{margin-left:auto;display:inline-flex;align-items:center;gap:5px;min-height:32px;padding:2px 10px 2px 4px;border:2px solid var(--ink);border-radius:16px;background:#fff;font:inherit;font-size:13px;font-weight:900;cursor:pointer;color:var(--ink)}
+.hlp i{display:inline-grid;place-items:center;width:22px;height:22px;border-radius:50%;background:var(--y);border:2px solid var(--ink);font-style:normal;font-weight:900;font-size:14px;line-height:1}
+.hlp:focus-visible{outline:3px solid #2563eb;outline-offset:2px}
+.hp{font-size:14px;color:#333;line-height:1.75}
+.hp h4{margin:12px 0 4px;font-size:15px;font-weight:900;color:var(--ink)}
+.hp ul{margin:0;padding-left:18px}
+.hp b{color:var(--ink)}
 .empty{padding:40px 16px;text-align:center;font-weight:700}
 .btn{font:inherit;font-weight:900;font-size:15px;padding:8px 14px;border:3px solid var(--ink);background:#fff;cursor:pointer;box-shadow:3px 3px 0 var(--ink);min-height:44px;display:inline-flex;align-items:center;gap:6px;color:var(--ink);text-decoration:none}
 .btn.y{background:var(--y)}
@@ -238,11 +243,10 @@ function render(){
     <div class="legend">單價：<span>低</span>${SCALE.map(s => `<i style="background:${s}"></i>`).join('')}<span>高</span>
       <span style="font-weight:500;color:#555">（${f2(S.min)}～${f2(S.max)} 萬/坪，依本案分 5 級）</span>
       <b class="bd" style="background:var(--ink);color:var(--y)">最高</b><b class="bd" style="border:1.5px solid var(--ink)">最低</b>
-      <b class="bd" style="background:#e11d48;color:#fff">新</b>${sp ? '<b class="bd" style="background:#777;color:#fff">殊／店</b>' : ''}</div>
-    <div style="padding:10px 16px 0">${grid()}</div>
-    <div class="notes"><b>怎麼看：</b>每格是一戶：大字是單價（萬/坪，已扣車位），下面是總價（<b>P</b>＝含車位）和成交年月；顏色越深越貴。左上角「最高／最低」是全案單價最高與最低，右上角紅色「新」是本月新公布。<b>點格子看這一戶的細節。</b>灰色「—」代表目前沒有成交登錄。左右滑動看其他戶，樓層欄固定不動。<br>
-      <b>資料說明：</b>內政部實價登錄，累積戰神實價登錄 2026 年 1 月起所有已公布月份，同一戶有多筆時顯示最近一筆一般成交。特殊關係、毛胚、事務所用途標「殊」，一樓店面標「店」，只顯示、不計算；解約不顯示。${S.unplaced ? `另有 ${S.unplaced} 筆戶別無法對應樓層，已計入統計但不在格子裡。` : ''}</div>`;
+      <b class="bd" style="background:#e11d48;color:#fff">新</b>${sp ? '<b class="bd" style="background:#777;color:#fff">殊／店</b>' : ''}<button class="hlp" type="button" id="hlp" aria-label="怎麼看這張表、資料說明"><i>!</i>怎麼看</button></div>
+    <div style="padding:10px 16px 0">${grid()}</div>`;
   document.querySelectorAll('.tab').forEach(t => t.onclick = () => { TAB = t.dataset.b; render(); });
+  if ($('hlp')) $('hlp').onclick = openHelp;
   buildStk(blds);
   document.querySelectorAll('[data-i]').forEach(el => { el.onclick = () => openDetail(+el.dataset.i); el.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openDetail(+el.dataset.i); } }; });
 }
@@ -299,6 +303,28 @@ function openDetail(i){
     <div class="dc-sub">└ 車位　${r.pn > 0 ? `${Math.round(r.pk)} 萬${r.pn > 1 ? `（${r.pn} 位）` : ''}` : '無'}</div>
     ${tip}
     ${ART ? `<a class="btn y" href="${esc(ART)}" target="_blank" rel="noopener">✍️ 看 in戰神 賞屋文章</a>` : ''}`;
+  $('dcw').classList.add('on'); $('dcx').onclick = closeDetail; $('dcx').focus();
+}
+function openHelp(){
+  $('dc').innerHTML = `
+    <div class="dc-h"><b>怎麼看這張表</b><button class="x" id="dcx" aria-label="關閉">✕</button></div>
+    <div class="hp">
+      <h4>格子怎麼看</h4>
+      <ul>
+        <li>每一格是一戶：<b>大字是單價</b>（萬/坪，已扣車位），下面是<b>總價</b>（<b>P</b>＝含車位）和成交年月</li>
+        <li>顏色越深越貴；左上角「最高／最低」是全案單價最高與最低</li>
+        <li>右上角紅色「新」是本月新公布的成交</li>
+        <li>灰色「—」代表目前沒有成交登錄</li>
+        <li><b>點格子看這一戶的細節</b>；左右滑動看其他戶，樓層欄固定不動</li>
+      </ul>
+      <h4>資料說明</h4>
+      <ul>
+        <li>來源：內政部實價登錄，累積戰神實價登錄 2026 年 1 月起所有已公布月份</li>
+        <li>同一戶有多筆時，顯示最近一筆一般成交</li>
+        <li>特殊關係、毛胚、事務所用途標「殊」，一樓店面標「店」，只顯示、不列入計算；解約不顯示</li>
+        ${S.unplaced ? `<li>另有 ${S.unplaced} 筆戶別無法對應樓層，已計入統計但不在格子裡</li>` : ''}
+      </ul>
+    </div>`;
   $('dcw').classList.add('on'); $('dcx').onclick = closeDetail; $('dcx').focus();
 }
 function closeDetail(){ $('dcw').classList.remove('on'); }
