@@ -1,0 +1,188 @@
+/* 戰神實價登錄｜文章內嵌「本案成交行情」區塊
+ * 用法（Elementor 的 HTML 元件）：
+ *   <div class="lvr-floor" data-a="中壢區" data-n="安彊"></div>
+ *   <script src="https://givemehousepro.github.io/lvr-data/p/embed.js" async></script>
+ * 可選：data-title="本案成交行情"（標題）、data-rows="2"（預設列幾筆）
+ * 樣式包在 Shadow DOM 裡，不受網站主題影響；資料每月 11 日自動更新。
+ */
+(function () {
+  if (window.__lvrEmbed) { window.__lvrEmbed.scan(); return; }
+  const me = document.currentScript && document.currentScript.src;
+  const BASE = me ? me.replace(/embed\.js.*$/, '') : 'https://givemehousepro.github.io/lvr-data/p/';
+  const DASH = 'https://givemehouse.com/戰神實價登錄/';
+  const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
+  const f2 = v => Number(v).toFixed(2);
+  const ymT = ym => ym.slice(2, 4) + '/' + ym.slice(4);
+  const money = v => Math.round(v).toLocaleString('en-US');
+  const room = s => (String(s || '').match(/^\d+房/) || [s || '—'])[0];
+  let IDX = null;
+
+  // 字型（文件層載入一次，Shadow DOM 內也吃得到）
+  if (!document.querySelector('link[data-lvr-font]')) {
+    const l = document.createElement('link');
+    l.rel = 'stylesheet'; l.dataset.lvrFont = '1';
+    l.href = 'https://fonts.googleapis.com/css2?family=Montserrat:wght@700;900&family=Noto+Sans+TC:wght@400;500;700;900&display=swap';
+    document.head.appendChild(l);
+  }
+
+  const CSS = `
+:host{all:initial;display:block;--y:#facc15;--ink:#111;--mut:#666;--line:#e5e5e5;--up:#e11d48;--dn:#047857}
+*{box-sizing:border-box;min-width:0}
+.num{font-family:Montserrat,'Noto Sans TC',sans-serif;font-weight:900;letter-spacing:-.01em}
+.lvr{border:3px solid var(--ink);border-radius:10px;box-shadow:4px 4px 0 var(--ink);background:#fff;overflow:hidden;margin:8px 4px 24px 0;font:16px/1.45 'Noto Sans TC',system-ui,sans-serif;color:var(--ink);text-align:left}
+.hd{background:var(--ink);color:#fff;padding:12px 16px;display:flex;flex-wrap:wrap;gap:4px 12px;align-items:baseline;justify-content:space-between}
+.hd h3{margin:0;font-size:20px;font-weight:900;line-height:1.3;color:#fff}
+.hd h3 em{font-style:normal;color:var(--y)}
+.hd span{font-size:12px;color:#ccc}
+.k{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;padding:14px}
+.k>div{border:2px solid var(--ink);border-radius:8px;padding:8px 10px;background:#fff}
+.k>div.y{background:var(--y)}
+.k span{display:block;font-size:12px;font-weight:700;color:#444}
+.k b{display:block;font-size:26px;line-height:1.15;margin:2px 0}
+.k b small{font-size:12px;font-family:'Noto Sans TC',sans-serif;font-weight:700;margin-left:2px}
+.k p{margin:0;font-size:11.5px;color:#555}
+.up{color:var(--up)}.dn{color:var(--dn)}
+.r{padding:0 14px 4px}
+.r h4{margin:4px 0 6px;font-size:15px;font-weight:900;display:flex;justify-content:space-between;align-items:baseline;color:var(--ink)}
+.r h4 span{font-size:12px;font-weight:500;color:var(--mut)}
+ol{list-style:none;margin:0;padding:0;border-top:2px solid var(--ink)}
+li{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:2px 12px;align-items:center;padding:9px 2px;border-bottom:1px solid var(--line);margin:0}
+.d{font-size:12px;color:var(--mut);width:42px}
+.d i{display:block;font-style:normal;background:var(--up);color:#fff;font-weight:900;font-size:11px;text-align:center;border-radius:3px;margin-top:2px;width:22px}
+.u b{font-size:16px;font-weight:900}
+.u small{display:block;font-size:12.5px;color:#555}
+.p{text-align:right}
+.p b{font-size:19px;white-space:nowrap}
+.p b small{font-size:10.5px;font-family:'Noto Sans TC',sans-serif;font-weight:700}
+.p small{display:block;font-size:12.5px;color:#555}
+.fold li.more{display:none}
+.fold li.more.peek{display:grid;max-height:46px;overflow:hidden;opacity:.6;-webkit-mask-image:linear-gradient(#000,transparent);mask-image:linear-gradient(#000,transparent)}
+.fold.open li.more{display:grid;max-height:none;opacity:1;-webkit-mask-image:none;mask-image:none}
+.more-btn{display:block;margin:2px auto 0;min-height:44px;padding:0 16px;border:0;background:none;font:inherit;font-size:14.5px;font-weight:700;color:#444;text-decoration:underline;text-underline-offset:4px;cursor:pointer}
+.rest{display:none;margin:4px 0 0;text-align:center;font-size:13.5px;color:#555}
+.rest.on{display:block}
+.rest a{color:var(--ink);font-weight:900;cursor:pointer}
+.btn{display:flex;align-items:center;justify-content:center;width:calc(100% - 28px);margin:12px 14px 14px;min-height:52px;padding:6px 10px;border:3px solid var(--ink);border-radius:8px;background:var(--y);box-shadow:3px 3px 0 var(--ink);font:inherit;font-size:17px;font-weight:900;cursor:pointer;color:var(--ink)}
+.btn:active{transform:translate(2px,2px);box-shadow:1px 1px 0 var(--ink)}
+button:focus-visible,a:focus-visible{outline:3px solid #2563eb;outline-offset:3px}
+.ft{border-top:2px solid var(--ink);padding:8px 14px;font-size:12px;color:#555;display:flex;flex-wrap:wrap;gap:4px 10px;justify-content:space-between;background:#fafafa}
+.ft a{color:var(--ink);font-weight:700;text-decoration:underline}
+.empty{padding:20px;text-align:center;color:#666}
+.ov{position:fixed;inset:0;z-index:2147483000;background:rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center}
+.sh{width:min(1000px,96vw);height:92%;background:#fff;border:3px solid var(--ink);border-radius:12px;overflow:hidden;display:flex;flex-direction:column}
+.bar{background:var(--ink);display:flex;align-items:center;justify-content:center;position:relative;height:48px;flex:none;touch-action:none}
+.bar i{width:60px;height:6px;border-radius:3px;background:#666}
+.x{position:absolute;right:8px;top:4px;width:40px;height:40px;border:2px solid var(--y);background:transparent;color:var(--y);font-size:22px;cursor:pointer;line-height:1;padding:0}
+.sh iframe{flex:1;border:0;width:100%}
+@media(max-width:620px){.k{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:700px){.ov{align-items:flex-end}.sh{width:100%;height:90%;border-radius:14px 14px 0 0;border-bottom:0}}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}`;
+
+  function stats(D) {
+    const N = D.rows.filter(r => !r.tag);
+    const avg = N.reduce((a, r) => a + r.p, 0) / N.length;
+    const byM = {}; N.forEach(r => byM[r.ym] = (byM[r.ym] || 0) + 1);
+    let w = 0, s = 0; Object.entries(byM).forEach(([m, c]) => { if (D.dist[m]) { s += D.dist[m] * c; w += c; } });
+    const st = {}; N.filter(r => r.st && r.f).forEach(r => (st[r.st] = st[r.st] || []).push(r));
+    let num = 0, den = 0, used = 0;
+    Object.values(st).forEach(rs => {
+      if (new Set(rs.map(r => r.f)).size < 2) return;
+      const mf = rs.reduce((a, r) => a + r.f, 0) / rs.length, mp = rs.reduce((a, r) => a + r.p, 0) / rs.length;
+      rs.forEach(r => { num += (r.f - mf) * (r.p - mp); den += (r.f - mf) ** 2; }); used++;
+    });
+    const ps = N.map(r => r.p);
+    return {N, avg, distAvg: w ? s / w : null, slope: (used >= 2 && den > 0) ? num / den : null, used,
+      min: Math.min(...ps), max: Math.max(...ps), months: Object.keys(byM).sort()};
+  }
+
+  async function getData(area, name) {
+    IDX = IDX || fetch(BASE + 'index.json', {cache: 'no-cache'}).then(r => r.json());
+    const idx = await IDX;
+    const key = area ? area + '|' + name : Object.keys(idx.projects).find(k => k.split('|')[1] === name);
+    const it = key && idx.projects[key];
+    if (!it) return null;
+    return fetch(BASE + 'data/' + it.id + '.json', {cache: 'no-cache'}).then(r => r.json());
+  }
+
+  function openSheet(root, area, name, from) {
+    const ov = document.createElement('div');
+    ov.className = 'ov';
+    ov.innerHTML = `<div class="sh" role="dialog" aria-modal="true" aria-label="${esc(name)} 樓層成交表"><div class="bar"><i></i><button class="x" type="button" aria-label="關閉">✕</button></div><iframe title="樓層成交表" src="${BASE}?${new URLSearchParams({n: name, a: area})}"></iframe></div>`;
+    const y = window.scrollY, de = document.documentElement, bd = document.body;
+    const old = [de.style.overflow, bd.style.overflow];
+    de.style.overflow = 'hidden'; bd.style.overflow = 'hidden';
+    const close = () => {
+      ov.remove(); de.style.overflow = old[0]; bd.style.overflow = old[1];
+      window.scrollTo(0, y);
+      removeEventListener('message', msg); removeEventListener('keydown', key);
+      try { from.focus({preventScroll: true}); } catch (_) {}
+    };
+    const msg = e => { if (e.data && e.data.lvr === 'close') close(); };
+    const key = e => { if (e.key === 'Escape') close(); };
+    ov.addEventListener('click', e => { if (e.target === ov) close(); });
+    ov.querySelector('.x').onclick = close;
+    // 手機：在黑色把手往下拉可關閉
+    const bar = ov.querySelector('.bar'), sh = ov.querySelector('.sh'); let sy = null;
+    bar.addEventListener('touchstart', e => { sy = e.touches[0].clientY; }, {passive: true});
+    bar.addEventListener('touchmove', e => { if (sy !== null) { const dy = Math.max(0, e.touches[0].clientY - sy); sh.style.transform = `translateY(${dy}px)`; } }, {passive: true});
+    bar.addEventListener('touchend', e => { const dy = e.changedTouches[0].clientY - (sy || 0); sy = null; if (dy > 90) close(); else sh.style.transform = ''; });
+    addEventListener('message', msg); addEventListener('keydown', key);
+    root.appendChild(ov); ov.querySelector('.x').focus({preventScroll: true});
+  }
+
+  async function mount(host) {
+    if (host.__lvr) return; host.__lvr = 1;
+    const area = (host.dataset.a || '').trim(), name = (host.dataset.n || '').trim();
+    const title = host.dataset.title || '本案成交行情';
+    const show = Math.max(1, parseInt(host.dataset.rows, 10) || 2), MAX = 10;
+    const root = host.attachShadow ? host.attachShadow({mode: 'open'}) : host;
+    root.innerHTML = `<style>${CSS}</style><div class="lvr"><div class="empty">成交資料載入中…</div></div>`;
+    let D = null; try { D = name && await getData(area, name); } catch (_) {}
+    const box = root.querySelector('.lvr');
+    if (!D || !D.rows || !D.rows.some(r => !r.tag)) {
+      box.innerHTML = `<div class="hd"><h3><em>${esc(name)}</em>　${esc(title)}</h3></div><div class="empty">本案尚無已公布的成交資料，公布後會自動出現。</div>`;
+      return;
+    }
+    const X = stats(D), d = X.distAvg ? (X.avg / X.distAvg - 1) * 100 : null;
+    const ar = D.area || area;
+    const recent = X.N.slice().sort((a, b) => b.ym.localeCompare(a.ym)).slice(0, MAX);
+    const span = X.months.length > 1 ? `${ymT(X.months[0])}～${ymT(X.months[X.months.length - 1])}` : ymT(X.months[0]);
+    const fold = recent.length > show;
+    box.innerHTML = `
+      <div class="hd"><h3><em>${esc(D.name)}</em>　${esc(title)}</h3><span>成交期間 ${span}｜每月 11 日自動更新</span></div>
+      <div class="k">
+        <div class="y"><span>累積成交</span><b class="num">${X.N.length}<small>筆</small></b><p>${D.rows.length > X.N.length ? `另有 ${D.rows.length - X.N.length} 筆特殊交易未計入` : '已排除特殊交易'}</p></div>
+        <div><span>成交均價</span><b class="num">${f2(X.avg)}<small>萬/坪</small></b><p>${f2(X.min)}～${f2(X.max)}</p></div>
+        <div><span>比${esc(ar)}均價</span><b class="num ${d === null ? '' : d >= 0 ? 'up' : 'dn'}">${d === null ? '—' : (d >= 0 ? '+' : '−') + Math.abs(d).toFixed(1) + '%'}</b><p>${d === null ? '無區域資料' : '同期區域均價 ' + f2(X.distAvg)}</p></div>
+        <div><span>每升一層</span>${X.slope === null ? '<b style="font-size:18px;padding:5px 0">資料累積中</b><p>同戶別需 2 層以上成交</p>' : `<b class="num">${X.slope >= 0 ? '+' : '−'}${Math.abs(X.slope).toFixed(2)}<small>萬/坪</small></b><p>依 ${X.used} 個戶別計算</p>`}</div>
+      </div>
+      <div class="r">
+        <h4>最近成交 <span>單價｜總價（含車位）</span></h4>
+        <div class="lw${fold ? ' fold' : ''}"><ol>${recent.map((r, i) => `<li class="${i >= show ? 'more' + (i === show ? ' peek' : '') : ''}">
+          <div class="d">${ymT(r.ym)}${r.ym === D.latest ? '<i>新</i>' : ''}</div>
+          <div class="u"><b>${esc(r.u || (r.f ? r.f + 'F' : '—'))}</b><small>${esc(room(r.lay))}・${f2(r.ap)} 坪${r.pn ? '・車位' : ''}</small></div>
+          <div class="p"><b class="num">${f2(r.p)}<small> 萬/坪</small></b><small>${money(r.t)} 萬</small></div>
+        </li>`).join('')}</ol>${fold ? '<button class="more-btn" type="button" aria-expanded="false">看更多成交 ▼</button>' : ''}</div>
+        ${X.N.length > MAX ? `<p class="rest">還有 ${X.N.length - MAX} 筆 → <a role="button" tabindex="0" data-open>看完整樓層成交表</a></p>` : ''}
+      </div>
+      <button class="btn" type="button" data-open>🏢 看完整樓層成交表</button>
+      <div class="ft"><span>資料來源：內政部實價登錄</span><a href="${DASH}" target="_blank" rel="noopener">看全區行情 → 戰神實價登錄</a></div>`;
+    box.querySelectorAll('[data-open]').forEach(b => {
+      b.addEventListener('click', e => { e.preventDefault(); openSheet(root, ar, D.name, b); });
+      b.addEventListener('keydown', e => { if (e.key === 'Enter' && b.tagName === 'A') { e.preventDefault(); openSheet(root, ar, D.name, b); } });
+    });
+    const mb = box.querySelector('.more-btn');
+    if (mb) mb.onclick = () => {
+      const w = box.querySelector('.lw'), open = w.classList.toggle('open');
+      mb.setAttribute('aria-expanded', open); mb.textContent = open ? '收合 ▲' : '看更多成交 ▼';
+      const rest = box.querySelector('.rest'); if (rest) rest.classList.toggle('on', open);
+      if (!open) w.scrollIntoView({block: 'nearest'});
+    };
+  }
+
+  function scan() { document.querySelectorAll('.lvr-floor').forEach(mount); }
+  window.__lvrEmbed = {scan};
+  scan();
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', scan);
+  window.addEventListener('load', scan);
+})();
