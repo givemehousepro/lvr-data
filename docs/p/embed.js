@@ -65,6 +65,7 @@ li{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:2px 12px;align
 .rest.on{display:block}
 .rest a{color:var(--ink);font-weight:900;cursor:pointer}
 .btn{display:flex;align-items:center;justify-content:center;width:calc(100% - 28px);margin:12px 14px 14px;min-height:52px;padding:6px 10px;border:3px solid var(--ink);border-radius:8px;background:var(--y);box-shadow:3px 3px 0 var(--ink);font:inherit;font-size:17px;font-weight:900;cursor:pointer;color:var(--ink)}
+.btn .arr{font-family:Montserrat,sans-serif;font-weight:900;margin-left:10px;font-size:1.1em;line-height:1}
 .btn:active{transform:translate(2px,2px);box-shadow:1px 1px 0 var(--ink)}
 button:focus-visible,a:focus-visible{outline:3px solid #2563eb;outline-offset:3px}
 .ft{border-top:2px solid var(--ink);padding:8px 14px;font-size:12px;color:#555;display:flex;flex-wrap:wrap;gap:4px 10px;justify-content:space-between;background:#fafafa}
@@ -200,7 +201,7 @@ button:focus-visible,a:focus-visible{outline:3px solid #2563eb;outline-offset:3p
         </li>`).join('')}</ol>${fold ? '<button class="more-btn" type="button" aria-expanded="false">看更多成交 ▼</button>' : ''}</div>
         ${X.N.length > MAX ? `<p class="rest">還有 ${X.N.length - MAX} 筆 → <a role="button" tabindex="0" data-open>看完整樓層成交表</a></p>` : ''}
       </div>
-      <button class="btn" type="button" data-open>🏢 看完整樓層成交表</button></div>
+      <button class="btn" type="button" data-open>看完整樓層成交表<span class="arr">→</span></button></div>
       <div class="ft"><span>資料來源：內政部實價登錄</span><a href="${DASH}" target="_blank" rel="noopener">看全區行情 → 戰神實價登錄</a></div>`;
     box.querySelectorAll('[data-open]').forEach(b => {
       b.addEventListener('click', e => { e.preventDefault(); openSheet(root, ar, D.name, b); });
