@@ -31,7 +31,7 @@
 :host{all:initial;display:block;--y:#facc15;--ink:#111;--mut:#666;--line:#e5e5e5;--up:#e11d48;--dn:#047857}
 *{box-sizing:border-box;min-width:0}
 .num{font-family:Montserrat,'Noto Sans TC',sans-serif;font-weight:900;letter-spacing:-.01em}
-.lvr{container-type:inline-size;border:3px solid var(--ink);border-radius:10px;box-shadow:4px 4px 0 var(--ink);background:#fff;overflow:hidden;margin:8px 4px 24px 0;font:16px/1.45 'Noto Sans TC',system-ui,sans-serif;color:var(--ink);text-align:left}
+.lvr{border:3px solid var(--ink);border-radius:10px;box-shadow:4px 4px 0 var(--ink);background:#fff;overflow:hidden;margin:8px 4px 24px 0;font:16px/1.45 'Noto Sans TC',system-ui,sans-serif;color:var(--ink);text-align:left}
 .hd{background:var(--ink);color:#fff;padding:12px 16px;display:flex;flex-wrap:wrap;gap:4px 12px;align-items:baseline;justify-content:space-between}
 .hd h3{margin:0;font-size:20px;font-weight:900;line-height:1.3;color:#fff}
 .hd h3 em{font-style:normal;color:var(--y)}
@@ -77,38 +77,35 @@ button:focus-visible,a:focus-visible{outline:3px solid #2563eb;outline-offset:3p
 .x{position:absolute;right:8px;top:4px;width:40px;height:40px;border:2px solid var(--y);background:transparent;color:var(--y);font-size:22px;cursor:pointer;line-height:1;padding:0}
 .sh iframe{flex:1;border:0;width:100%}
 /* 電腦版（區塊寬度 ≥ 760px）：每筆成交排成一行，減少中間空白 */
-@container (min-width:760px){
-  .hd{padding:12px 20px}
-  .k{gap:12px;padding:16px 20px}
-  .k>div{padding:10px 14px}
-  .r{padding:0 20px 4px}
-  li{grid-template-columns:150px minmax(0,1fr) auto;gap:0 20px;padding:10px 6px}
-  li:hover{background:#fffbea}
-  .d{width:auto;display:flex;align-items:center;gap:8px;font-size:14px}
-  .d i{margin:0}
-  .u{display:flex;align-items:baseline;gap:16px}
-  .u b{font-size:17px;min-width:84px}
-  .u small{display:inline;font-size:14px}
-  .p{display:flex;align-items:baseline;justify-content:flex-end;gap:0}
-  .p b{font-size:20px;min-width:140px;text-align:right}
-  .p small{display:inline;font-size:14px;min-width:110px;text-align:right}
-  .fold li.more.peek{max-height:30px}
-  .fold.open li.more.peek{max-height:none}
-  .btn{width:auto;min-width:340px;margin:14px auto 18px;padding:6px 36px}
-  .ft{padding:9px 20px}
-}
+  .w760 .hd{padding:12px 20px}
+  .w760 .k{gap:12px;padding:16px 20px}
+  .w760 .k>div{padding:10px 14px}
+  .w760 .r{padding:0 20px 4px}
+  .w760 li{grid-template-columns:150px minmax(0,1fr) auto;gap:0 20px;padding:10px 6px}
+  .w760 li:hover{background:#fffbea}
+  .w760 .d{width:auto;display:flex;align-items:center;gap:8px;font-size:14px}
+  .w760 .d i{margin:0}
+  .w760 .u{display:flex;align-items:baseline;gap:16px}
+  .w760 .u b{font-size:17px;min-width:84px}
+  .w760 .u small{display:inline;font-size:14px}
+  .w760 .p{display:flex;align-items:baseline;justify-content:flex-end;gap:0}
+  .w760 .p b{font-size:20px;min-width:140px;text-align:right}
+  .w760 .p small{display:inline;font-size:14px;min-width:110px;text-align:right}
+  .w760 .fold li.more.peek{max-height:30px}
+  .w760 .fold.open li.more.peek{max-height:none}
+  .w760 .btn{width:auto;min-width:340px;margin:14px auto 18px;padding:6px 36px}
+  .w760 .ft{padding:9px 20px}
 /* 寬螢幕（≥ 980px）：左邊 4 個數字、右邊最近成交，左右並排 */
-@container (min-width:980px){
-  .bd{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);grid-template-rows:auto 1fr;grid-template-areas:"k r" "b r";gap:0 4px;align-items:start;padding-top:4px;padding-bottom:12px}
-  .bd .k{grid-area:k}.bd .r{grid-area:r}
-  .bd .btn{grid-area:b;width:auto;min-width:0;margin:2px 8px 0 20px;padding:6px 12px}
-  .bd .k{grid-template-columns:repeat(2,minmax(0,1fr));padding-right:8px}
-  .bd .r{padding:16px 20px 4px 8px}
-  li{grid-template-columns:118px minmax(0,1fr) auto;gap:0 14px}
-  .u{gap:12px}
-  .p b{min-width:120px}
-  .p small{min-width:96px}
-}
+  .w980 .bd{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);grid-template-rows:auto 1fr;grid-template-areas:"k r" "b r";gap:0 4px;align-items:start;padding-top:4px;padding-bottom:12px}
+  .w980 .bd .k{grid-area:k}
+  .w980 .bd .r{grid-area:r}
+  .w980 .bd .btn{grid-area:b;width:auto;min-width:0;margin:2px 8px 0 20px;padding:6px 12px}
+  .w980 .bd .k{grid-template-columns:repeat(2,minmax(0,1fr));padding-right:8px}
+  .w980 .bd .r{padding:16px 20px 4px 8px}
+  .w980 li{grid-template-columns:118px minmax(0,1fr) auto;gap:0 14px}
+  .w980 .u{gap:12px}
+  .w980 .p b{min-width:120px}
+  .w980 .p small{min-width:96px}
 @media(max-width:620px){.k{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:700px){.ov{align-items:flex-end}.sh{width:100%;height:90%;border-radius:14px 14px 0 0;border-bottom:0}}
 @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}`;
@@ -174,6 +171,9 @@ button:focus-visible,a:focus-visible{outline:3px solid #2563eb;outline-offset:3p
     root.innerHTML = `<style>${CSS}</style><div class="lvr"><div class="empty">成交資料載入中…</div></div>`;
     let D = null; try { D = name && await getData(area, name); } catch (_) {}
     const box = root.querySelector('.lvr');
+    // 依區塊實際寬度切換電腦版排版（不用 CSS container query，避免 Elementor 彈性容器把高度撐大）
+    const fit = () => { const w = host.getBoundingClientRect().width; box.classList.toggle('w760', w >= 760); box.classList.toggle('w980', w >= 980); };
+    fit(); if (window.ResizeObserver) new ResizeObserver(fit).observe(host); else addEventListener('resize', fit);
     if (!D || !D.rows || !D.rows.some(r => !r.tag)) {
       box.innerHTML = `<div class="hd"><h3><em>${esc(name)}</em>　${esc(title)}</h3></div><div class="empty">本案尚無已公布的成交資料，公布後會自動出現。</div>`;
       return;
