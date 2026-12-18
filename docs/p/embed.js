@@ -70,7 +70,16 @@ li{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:2px 12px;align
 button:focus-visible,a:focus-visible{outline:3px solid #2563eb;outline-offset:3px}
 .ft{border-top:2px solid var(--ink);padding:8px 14px;font-size:12px;color:#555;display:flex;flex-wrap:wrap;gap:4px 10px;justify-content:space-between;background:#fafafa}
 .ft a{color:var(--ink);font-weight:700;text-decoration:underline}
-.empty{padding:20px;text-align:center;color:#666}
+.empty{padding:22px 18px 20px;text-align:center;color:#555}
+.empty b{display:block;font-size:17px;font-weight:900;color:var(--ink);margin-bottom:4px}
+.empty p{margin:0 auto 14px;font-size:14px;max-width:34em}
+.go{display:inline-flex;align-items:center;min-height:44px;padding:4px 18px;border:2.5px solid var(--ink);border-radius:8px;background:#fff;box-shadow:3px 3px 0 var(--ink);color:var(--ink);font-weight:900;font-size:15px;text-decoration:none}
+.go .arr{font-family:Montserrat,sans-serif;font-weight:900;margin-left:8px}
+.sk{padding:14px}
+.skk{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-bottom:14px}
+.skk i,.sk b{display:block;height:64px;border-radius:8px;background:linear-gradient(90deg,#eee 25%,#f7f7f7 50%,#eee 75%);background-size:200% 100%;animation:shim 1.2s linear infinite}
+.sk b{height:40px;margin-top:8px}
+@keyframes shim{to{background-position:-200% 0}}
 .ov{position:fixed;inset:0;z-index:2147483000;background:rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center}
 .sh{width:min(1000px,96vw);height:92%;background:#fff;border:3px solid var(--ink);border-radius:12px;overflow:hidden;display:flex;flex-direction:column}
 .bar{background:var(--ink);display:flex;align-items:center;justify-content:center;position:relative;height:48px;flex:none;touch-action:none}
@@ -128,13 +137,30 @@ button:focus-visible,a:focus-visible{outline:3px solid #2563eb;outline-offset:3p
       min: Math.min(...ps), max: Math.max(...ps), months: Object.keys(byM).sort()};
   }
 
+  // 讀 JSON：8 秒逾時，失敗自動再試一次
+  async function getJSON(url) {
+    for (let i = 0; i < 2; i++) {
+      try {
+        const ac = window.AbortController ? new AbortController() : null;
+        const t = ac && setTimeout(() => ac.abort(), 8000);
+        const r = await fetch(url, {cache: 'no-cache', signal: ac && ac.signal});
+        clearTimeout(t);
+        if (r.ok) return await r.json();
+      } catch (_) {}
+      await new Promise(res => setTimeout(res, 1500));
+    }
+    throw new Error('load');
+  }
+
+  // 回傳 {D}：有資料；{none:true}：查無此案；丟出錯誤：連線失敗
   async function getData(area, name) {
-    IDX = IDX || fetch(BASE + 'index.json', {cache: 'no-cache'}).then(r => r.json());
-    const idx = await IDX;
+    IDX = IDX || getJSON(BASE + 'index.json');
+    let idx;
+    try { idx = await IDX; } catch (e) { IDX = null; throw e; }
     const key = area ? area + '|' + name : Object.keys(idx.projects).find(k => k.split('|')[1] === name);
     const it = key && idx.projects[key];
-    if (!it) return null;
-    return fetch(BASE + 'data/' + it.id + '.json', {cache: 'no-cache'}).then(r => r.json());
+    if (!it) return {none: true};
+    return {D: await getJSON(BASE + 'data/' + it.id + '.json')};
   }
 
   function openSheet(root, area, name, from) {
@@ -169,14 +195,20 @@ button:focus-visible,a:focus-visible{outline:3px solid #2563eb;outline-offset:3p
     const title = host.dataset.title || '本案成交行情';
     const show = Math.max(1, parseInt(host.dataset.rows, 10) || 2), MAX = 10;
     const root = host.attachShadow ? host.attachShadow({mode: 'open'}) : host;
-    root.innerHTML = `<style>${CSS}</style><div class="lvr"><div class="empty">成交資料載入中…</div></div>`;
-    let D = null; try { D = name && await getData(area, name); } catch (_) {}
+    const head = `<div class="hd"><h3><em>${esc(name)}</em>　${esc(title)}</h3></div>`;
+    root.innerHTML = `<style>${CSS}</style><div class="lvr">${head}<div class="sk" aria-label="成交資料載入中"><div class="skk"><i></i><i></i><i></i><i></i></div><b></b><b></b></div></div>`;
+    let D = null, state = 'ok';
+    try { const res = name ? await getData(area, name) : {none: true}; if (res.none) state = 'none'; else D = res.D; } catch (_) { state = 'err'; }
     const box = root.querySelector('.lvr');
     // 依區塊實際寬度切換電腦版排版（不用 CSS container query，避免 Elementor 彈性容器把高度撐大）
     const fit = () => { const w = host.getBoundingClientRect().width; box.classList.toggle('w760', w >= 760); box.classList.toggle('w980', w >= 980); };
     fit(); if (window.ResizeObserver) new ResizeObserver(fit).observe(host); else addEventListener('resize', fit);
-    if (!D || !D.rows || !D.rows.some(r => !r.tag)) {
-      box.innerHTML = `<div class="hd"><h3><em>${esc(name)}</em>　${esc(title)}</h3></div><div class="empty">本案尚無已公布的成交資料，公布後會自動出現。</div>`;
+    if (state === 'ok' && (!D || !D.rows || !D.rows.some(r => !r.tag))) state = 'none';
+    if (state !== 'ok') {
+      const msg = state === 'none'
+        ? `<b>本案實價登錄尚未公布</b><p>預售屋成交後，通常要 1～2 個月才會登錄公布；公布後這裡會自動出現每一筆成交。</p>`
+        : `<b>成交資料暫時無法載入</b><p>可能是網路不穩，請稍後重新整理，或直接到戰神實價登錄查看。</p>`;
+      box.innerHTML = `${head}<div class="empty">${msg}<a class="go" href="${DASH}" target="_blank" rel="noopener">看全區預售行情<span class="arr">→</span></a></div>`;
       return;
     }
     const X = stats(D), d = X.distAvg ? (X.avg / X.distAvg - 1) * 100 : null;
