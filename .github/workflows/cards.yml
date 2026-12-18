@@ -1,0 +1,93 @@
+name: 產生各區圖卡
+
+on:
+  workflow_run:                # 每日同步跑完後檢查：有新月份鎖定才產圖
+    workflows: ["每日同步實價登錄"]
+    types: [completed]
+  push:                        # 你在 GitHub 改了樣式／模板／底圖，自動重產
+    branches: [main]
+    paths:
+      - "docs/card.html"
+      - "docs/card_style.json"
+      - "docs/card_bg*"
+      - "scripts/make_cards.py"
+      - "scripts/check_card.py"
+  workflow_dispatch:           # 手動：可指定年月重產
+    inputs:
+      year:
+        description: "年（留空＝最新完整月份）"
+        required: false
+      month:
+        description: "月"
+        required: false
+
+concurrency:
+  group: lvr-sync
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+
+jobs:
+  cards:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: 要不要產圖
+        id: chk
+        run: |
+          if [ -n "${{ github.event.inputs.year }}" ]; then
+            python scripts/make_cards.py ${{ github.event.inputs.year }} ${{ github.event.inputs.month }} --check --force
+          else
+            python scripts/make_cards.py --check
+          fi
+
+      - name: 安裝瀏覽器與字型
+        if: steps.chk.outputs.need == 'yes'
+        run: |
+          pip install playwright
+          python -m playwright install --with-deps chromium
+          sudo apt-get install -y fonts-noto-cjk >/dev/null
+
+      - name: 產圖
+        if: steps.chk.outputs.need == 'yes'
+        run: |
+          if [ -n "${{ github.event.inputs.year }}" ]; then
+            python scripts/make_cards.py ${{ github.event.inputs.year }} ${{ github.event.inputs.month }} --force
+          else
+            python scripts/make_cards.py
+          fi
+
+      - name: 存檔發布
+        if: steps.chk.outputs.need == 'yes'
+        run: |
+          git config user.name "lvr-bot"
+          git config user.email "lvr-bot@users.noreply.github.com"
+          git add docs/cards
+          if git diff --cached --quiet; then
+            echo "沒有變更"
+          else
+            git commit -m "圖卡 ${{ steps.chk.outputs.ym }}"
+            git pull --rebase
+            git push
+          fi
+
+      - name: 執行摘要
+        if: always()
+        run: |
+          YM="${{ steps.chk.outputs.ym }}"
+          if [ "${{ steps.chk.outputs.need }}" = "yes" ]; then
+            echo "### ✅ 已產出 $YM 圖卡" >> "$GITHUB_STEP_SUMMARY"
+            echo "到編輯器下載：https://givemehousepro.github.io/lvr-data/card.html?ym=$YM" >> "$GITHUB_STEP_SUMMARY"
+            echo "全部圖卡已通過驗算。發文前請看以下提醒：" >> "$GITHUB_STEP_SUMMARY"
+            python -c "import json;[print('- ⚠',w) for w in json.load(open('docs/cards/$YM/index.json')).get('warnings',[])]" >> "$GITHUB_STEP_SUMMARY" || true
+          else
+            echo "### $YM 圖卡已是最新，不用重產" >> "$GITHUB_STEP_SUMMARY"
+          fi

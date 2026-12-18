@@ -1,0 +1,541 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>戰神數據局｜圖卡模板編輯器</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@500;700;900&family=Oswald:wght@500;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Chiron+Hei+HK:wght@900&family=Noto+Serif+TC:wght@900&text=%E6%A1%83%E5%9C%92%E5%8D%80%E5%85%AB%E5%BE%B7%E4%B8%AD%E5%A3%A2%E5%B9%B3%E9%8E%AE%E9%BE%9C%E5%B1%B1%E8%98%86%E7%AB%B9%E6%A5%8A%E6%A2%85%E5%A4%A7%E8%A7%80%E9%9F%B3%E6%BA%AA%E9%BE%8D%E6%BD%AD%E6%96%B0%E5%B1%8B%E5%BE%A9%E8%88%88&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@900&family=Archivo+Black&family=Rubik:wght@900&family=Dela+Gothic+One&family=Bowlby+One&family=Anton&family=Titan+One&text=0123456789.%2B-%E2%88%92%C2%B1%25&display=swap" rel="stylesheet">
+<style>
+/* ===== 編輯器外框 ===== */
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{font-family:'Noto Sans TC','Noto Sans CJK TC',sans-serif;background:#f4f4f0;color:#111}
+.app{display:grid;grid-template-columns:380px 1fr;height:100vh}
+.panel{overflow-y:auto;background:#fff;border-right:3px solid #111;padding:14px 16px 80px}
+.panel h1{font-size:20px;font-weight:900;display:flex;align-items:center;gap:8px}
+.panel h1 i{background:#facc15;border:2px solid #111;border-radius:6px;padding:0 6px;font-style:normal;font-size:13px}
+.hint{font-size:13px;color:#666;margin:6px 0 10px;line-height:1.5}
+.pick{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px}
+select,input[type=text],input[type=number]{width:100%;font:inherit;font-size:15px;padding:7px 9px;border:2px solid #111;border-radius:8px;background:#fff}
+details{border:2px solid #111;border-radius:10px;margin-bottom:10px;background:#fafafa}
+summary{font-weight:900;font-size:15px;padding:9px 12px;cursor:pointer;list-style:none}
+summary::before{content:"▸ ";}details[open] summary::before{content:"▾ "}
+.grp{padding:2px 12px 12px;display:flex;flex-direction:column;gap:8px}
+.f label{display:block;font-size:13px;font-weight:700;color:#444;margin-bottom:3px}
+.f.row{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.f.row label{margin:0}
+.f input[type=color]{width:46px;height:32px;border:2px solid #111;border-radius:6px;padding:0;background:none;cursor:pointer}
+.f input[type=range]{width:100%;accent-color:#111}
+.f .rv{font-family:Oswald,sans-serif;font-size:14px;color:#111;min-width:36px;text-align:right}
+.sw{position:relative;width:46px;height:26px;flex-shrink:0}
+.sw input{opacity:0;width:0;height:0}
+.sw span{position:absolute;inset:0;background:#ddd;border:2px solid #111;border-radius:20px;cursor:pointer;transition:.15s}
+.sw span::after{content:"";position:absolute;width:16px;height:16px;left:3px;top:3px;background:#fff;border:2px solid #111;border-radius:50%;transition:.15s}
+.sw input:checked+span{background:#facc15}.sw input:checked+span::after{left:22px}
+.btns{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:12px 0}
+.btn{font:inherit;font-weight:900;font-size:14px;padding:9px 8px;border:2px solid #111;border-radius:8px;background:#fff;cursor:pointer;box-shadow:3px 3px 0 #111;text-align:center;text-decoration:none;color:#111}
+.btn:active{transform:translate(2px,2px);box-shadow:1px 1px 0 #111}
+.btn.y{background:#facc15}.btn.k{background:#111;color:#facc15}.btn.full{grid-column:1/-1}
+.steps{font-size:13px;line-height:1.7;background:#fffbeb;border:2px dashed #111;border-radius:8px;padding:8px 10px}
+.steps b{background:#facc15;padding:0 3px}
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#111;color:#facc15;font-weight:900;padding:10px 18px;border-radius:10px;opacity:0;transition:.2s;pointer-events:none;z-index:9}
+.toast.on{opacity:1}
+.stage{overflow:auto;display:flex;flex-direction:column;align-items:center;padding:18px}
+.stage-top{display:flex;gap:10px;align-items:center;margin-bottom:10px;font-size:13px;color:#555;flex-wrap:wrap;justify-content:center}
+.scaler{transform-origin:top left}
+.gal{margin-top:6px;font-size:13px}.gal a{color:#111;font-weight:700}
+@media (max-width:860px){
+  .app{grid-template-columns:1fr;height:auto}
+  .panel{border-right:none;border-bottom:3px solid #111;order:2}
+  .stage{order:1;padding:8px 10px;position:sticky;top:0;z-index:5;background:#f4f4f0;border-bottom:3px solid #111;box-shadow:0 4px 10px rgba(0,0,0,.08)}
+  .stage-top{margin-bottom:4px}.gal{display:none}
+}
+
+/* ===== 圖卡本體（1080×1350）===== */
+#card{width:1080px;height:1350px;position:relative;overflow:hidden;color:var(--ink);background:var(--bg) center/cover no-repeat;font-family:'Noto Sans TC','Noto Sans CJK TC',sans-serif}
+#card .dim{position:absolute;inset:0;background:#fff}
+#card .n{font-family:Oswald,'Noto Sans TC',sans-serif}
+#card .sky{position:absolute;left:0;top:330px;width:1080px;height:300px}
+#card .top{position:relative;display:flex;align-items:center;justify-content:space-between;padding:26px 40px 0}
+#card .logo{display:flex;align-items:center;gap:12px;font-weight:900;font-size:30px}
+#card .logo small{display:block;font-size:13px;letter-spacing:2px;color:#444;font-weight:700}
+#card .bars{display:flex;align-items:flex-end;gap:4px;height:44px}#card .bars i{width:9px;background:var(--ink);display:block}
+#card .mid{font-size:22px;font-weight:700;color:#333}
+#card .brand{background:var(--ink);color:var(--main);font-weight:900;font-size:26px;padding:6px 16px;border-radius:10px}
+#card .stats{position:relative;display:grid;grid-template-columns:repeat(4,1fr);gap:14px;padding:22px 40px 0}
+#card .box{background:#fff;border:3px solid var(--ink);border-radius:var(--r);box-shadow:5px 5px 0 var(--ink)}
+#card .st{padding:12px 14px}#card .st span{font-size:18px;font-weight:700;color:#555;display:block}
+#card .st b{font-size:34px;font-weight:700}#card .st small{font-size:17px;font-weight:700;margin-left:3px}
+#card .st.hl{background:var(--main)}
+#card .title{position:relative;text-align:center}
+#card .title h1{font-weight:900;letter-spacing:14px;line-height:1;color:var(--main);paint-order:stroke fill}
+#card .sub{display:inline-block;margin-top:18px;background:var(--ink);color:#fff;font-size:30px;font-weight:900;padding:6px 34px;border-radius:40px;letter-spacing:2px}
+#card .sub b{color:var(--main)}
+#card .tops{position:relative;display:grid;grid-template-columns:1fr 1fr;gap:20px;padding:34px 40px 0}
+#card .tops .box{overflow:hidden}
+#card .th{font-size:28px;font-weight:900;color:#fff;padding:8px 18px;border-bottom:3px solid var(--ink)}
+#card .rk{display:flex;align-items:center;gap:12px;padding:12px 16px;border-bottom:2px dashed #ddd;min-height:78px}#card .rk:last-child{border:none}
+#card .md{width:42px;height:42px;border-radius:50%;border:3px solid var(--ink);display:flex;align-items:center;justify-content:center;font-family:Oswald,'Noto Sans TC',sans-serif;font-weight:700;font-size:22px;flex-shrink:0}
+#card .rn{flex:1;font-weight:900;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#card .cnt{font-style:normal;font-size:17px;font-weight:700;color:#555;background:#f3f4f6;border:1.5px solid #d1d5db;border-radius:6px;padding:1px 7px;margin-left:10px;vertical-align:4px}
+#card .cnt.one{color:#c2410c;background:#fff7ed;border-color:#fdba74}
+#card .rk.empty{justify-content:center;color:#999;font-size:24px;font-weight:700}
+#card .rp{font-family:Oswald,'Noto Sans TC',sans-serif;font-size:36px;font-weight:700;white-space:nowrap}#card .rp small{font-family:'Noto Sans TC';font-size:15px;color:#666;margin-left:2px}
+#card .two{position:relative;display:grid;grid-template-columns:1fr 1fr;gap:20px;padding:22px 40px 0}
+#card .kv{padding:14px 22px 16px;display:flex;flex-direction:column;justify-content:space-between;min-height:120px}
+#card .kv>span{font-size:20px;font-weight:700;color:#555}
+#card .kv .big{display:flex;align-items:center;gap:14px;min-width:0}
+#card .kv .big b{font-size:50px;font-weight:900;line-height:1.1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+#card .pill{flex-shrink:0;background:var(--main);border:3px solid var(--ink);border-radius:12px;font-family:Oswald,'Noto Sans TC',sans-serif;font-weight:700;font-size:30px;line-height:1.3;padding:0 12px;white-space:nowrap}
+#card .pill.dark{background:var(--ink);color:var(--main)}
+#card .cmp{position:relative;margin:22px 40px 0;padding:0 22px 18px}
+#card .cmp-h{display:inline-block;background:var(--ink);color:var(--main);font-size:var(--cmpH);font-weight:900;padding:4px 24px;border-radius:0 0 14px 14px}
+#card .cmp-row{display:grid;grid-template-columns:1fr 1fr 1fr;gap:var(--cmpG);margin-top:10px;position:relative}
+#card .cm{border:2.5px solid var(--ink);border-radius:12px;padding:8px 16px 4px;background:#f9fafb;position:relative}
+#card .cm.now{background:#fffbeb}
+#card .cm.chg{background:#fff;border-style:dashed}
+#card .cm-tag{display:inline-block;font-size:var(--cmpT);font-weight:900;border:2.5px solid var(--ink);border-radius:8px;padding:0 10px;margin-bottom:2px}
+#card .cm-l{display:flex;align-items:baseline;justify-content:space-between;gap:8px;border-top:1.5px dashed #ddd;padding:0}
+#card .cm-tag+.cm-l{border-top:none}
+#card .cm-l span{font-size:var(--cmpL);color:#555;font-weight:700;white-space:nowrap}
+#card .cm-l b{font-family:Oswald,'Noto Sans TC',sans-serif;font-size:var(--cmpN);font-weight:700;white-space:nowrap}
+#card .cm-l small{font-family:'Noto Sans TC',sans-serif;font-size:var(--cmpU);font-weight:700;margin-left:3px}
+#card .arr{position:absolute;top:50%;left:calc((100% - 2 * var(--cmpG))/3 + var(--cmpG)/2);transform:translate(-50%,-50%);width:34px;height:34px;border-radius:50%;background:var(--ink);color:var(--main);display:flex;align-items:center;justify-content:center;font-size:18px;font-weight:900;z-index:1}
+#card .foot{position:absolute;left:0;right:0;bottom:22px;text-align:center;font-size:24px;font-weight:700;color:#333}
+#card .foot b{background:linear-gradient(transparent 60%,var(--main) 60%)}
+
+
+/* ===== 版型 B：戰報 ===== */
+#card.lb{background:var(--bg2);font-family:'Noto Sans TC','Noto Sans CJK TC',sans-serif;padding:26px 34px 0}
+#card.lb .bx{border:4px solid var(--ink);background:#fff;box-shadow:7px 7px 0 var(--ink);border-radius:var(--rb)}
+#card.lb .nm{font-weight:900;line-height:.95;transform-origin:center;margin-bottom:10px;paint-order:stroke fill;text-align:center;color:var(--ink);white-space:nowrap}
+#card.lb .tt{display:flex;align-items:center;justify-content:center;gap:26px;margin-top:4px}
+#card.lb .tt h2{font-weight:900;letter-spacing:1px;white-space:nowrap;display:flex;align-items:center}
+#card.lb .atag{background:var(--ink);color:var(--main);padding:0 .22em;margin-right:.25em;line-height:1.25;border-radius:4px}
+#card.lb .tt i{width:4px;align-self:stretch;background:var(--ink);margin:8px 0}
+#card.lb .tt p{font-weight:700;line-height:1.5;white-space:nowrap}
+#card.lb .r1{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(0,1fr);gap:22px;margin-top:20px}
+#card.lb .r2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:22px;margin-top:22px}
+#card.lb .r3{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:22px;margin-top:22px}
+#card.lb .lb_{font-weight:900;display:block}
+#card.lb .bigbox{padding:8px 22px 8px}
+#card.lb .bigbox.y{background:var(--main)}
+#card.lb .bignum{display:flex;align-items:baseline;gap:12px;font-weight:900;line-height:1;white-space:nowrap;overflow:hidden}
+#card.lb .numf{font-family:var(--numf);font-weight:var(--numw)}
+#card.lb .kvb .v b{font-weight:900}
+#card.lb .kvb .v b.numf{font-weight:var(--numw)}
+#card.lb .bignum small{font-weight:900}
+#card.lb .kvb{padding:6px 20px 8px}
+#card.lb .kvb .v{display:flex;align-items:center;gap:18px;font-weight:900;line-height:1.15;white-space:nowrap}
+#card.lb .kvb .v i{width:4px;height:46px;background:var(--ink)}
+#card.lb .kvb .v span{overflow:hidden;white-space:nowrap;min-width:0;flex:0 1 auto}
+#card.lb .kvb{min-width:0;overflow:hidden}
+#card.lb table{width:100%;border-collapse:collapse}
+#card.lb th{text-align:left;font-weight:900;padding:5px 14px;border-bottom:3px solid var(--ink)}
+#card.lb th small{float:right;font-weight:700;font-size:15px;margin-top:8px;color:#444}
+#card.lb td{border-top:2px solid var(--ink);padding:3px 10px;font-weight:900;white-space:nowrap}
+#card.lb tr:nth-child(2) td{border-top:none}
+#card.lb td.no{width:52px;text-align:center;border-right:2px solid var(--ink)}
+#card.lb td.nmc{max-width:280px;overflow:hidden;text-overflow:ellipsis}
+#card.lb td.nmc em{font-style:normal;font-weight:700;font-size:15px;color:#555;margin-left:8px;vertical-align:3px}
+#card.lb td.nmc em.one{color:#c2410c}
+#card.lb td.pr{text-align:right}
+#card.lb .cmpb{margin-top:24px;padding:6px 22px 8px}
+#card.lb .cmpb .pills{display:grid;grid-template-columns:1fr 1fr;gap:30px;margin:6px 0 4px}
+#card.lb .cmpb .pl{background:var(--main);display:flex;align-items:baseline;justify-content:center;gap:10px;font-weight:900;line-height:1.1;padding:4px 0 6px;white-space:nowrap}
+#card.lb .cmpb .ln{text-align:center;font-weight:900;white-space:nowrap}
+#card.lb .ft{position:absolute;left:0;right:0;bottom:22px;text-align:center;line-height:1.3}
+#card.lb .ft b{display:block;font-weight:900}
+#card.lb .ft span{display:block;font-weight:700;letter-spacing:1px}
+#card.lb .ft small{display:block;color:#555;font-weight:700;margin-bottom:4px}
+
+
+#card.lb .nmw{margin:18px -34px 14px;padding:0 34px;text-align:center;position:relative}
+#card.lb .nmw .nm{margin-bottom:0}
+#card.lb .nmw.fx-sticker,#card.lb .nmw.fx-outline,#card.lb .nmw.fx-misreg{margin-bottom:calc(16px + var(--fxo) + var(--fxs) / 2)}
+#card.lb .fx-solid .nm{color:var(--ink)}
+#card.lb .fx-sticker .nm{color:var(--main);-webkit-text-stroke:var(--fxs) var(--ink);paint-order:stroke fill;text-shadow:var(--fxo) var(--fxo) 0 var(--ink)}
+#card.lb .fx-band{background:var(--ink);padding:10px 34px 18px}
+#card.lb .fx-band .nm{color:var(--main)}
+#card.lb .fx-misreg .nm{color:var(--ink);text-shadow:var(--fxo) var(--fxo) 0 var(--main)}
+#card.lb .fx-marker .nm{color:var(--ink);display:inline-block;background:linear-gradient(transparent 52%,var(--main) 52%,var(--main) 92%,transparent 92%);padding:0 18px}
+#card.lb .fx-outline .nm{color:#fff;-webkit-text-stroke:var(--fxs) var(--ink);paint-order:stroke fill;text-shadow:var(--fxo) var(--fxo) 0 var(--main)}
+#card.lb .fx-tilt .nm{color:var(--ink);display:inline-block;background:var(--main);border:5px solid var(--ink);box-shadow:var(--fxo) var(--fxo) 0 var(--ink);padding:0 24px 8px;transform-origin:center}
+#card.lb .fx-tilt{transform:rotate(-2.5deg)}
+
+/* 產圖模式：只留圖卡 */
+body.render{background:none}
+body.render .panel,body.render .stage-top,body.render .gal{display:none}
+body.render .app{display:block;height:auto}
+body.render .stage{padding:0;display:block}
+body.render .scaler{transform:none!important}
+</style>
+</head>
+<body>
+<div class="app">
+  <aside class="panel">
+    <h1>圖卡模板編輯器 <i>戰神數據局</i></h1>
+    <p class="hint">預覽畫面就是最後產出的圖。調好後依下方 3 步驟存回 GitHub，之後每月 11 號自動照這個樣式產圖。</p>
+    <div class="pick">
+      <select id="selYm" aria-label="月份"></select>
+      <select id="selArea" aria-label="行政區"></select>
+    </div>
+    <div id="controls"></div>
+    <div class="btns">
+      <button class="btn y" id="bCopy">① 複製設定</button>
+      <a class="btn k" id="bGh" target="_blank" rel="noopener">② 開 GitHub 貼上</a>
+      <button class="btn" id="bDl">下載設定檔</button>
+      <button class="btn" id="bReset">還原成線上版</button>
+      <a class="btn full" id="bFull" target="_blank" rel="noopener">開新分頁看原尺寸</a>
+    </div>
+    <div class="steps">
+      ① 按「複製設定」<br>
+      ② 按「開 GitHub 貼上」→ 全選刪掉 → 貼上 → <b>Commit changes</b><br>
+      ③ 約 2～3 分鐘後，Actions 自動用新樣式重產圖卡<br>
+      ＊沒存回 GitHub 前，調整只留在這台電腦的瀏覽器（草稿）。
+    </div>
+  </aside>
+  <main class="stage">
+    <div class="stage-top"><span id="draftNote"></span></div>
+    <div id="fit"><div class="scaler" id="scaler"><div id="card"></div></div></div>
+    <div class="gal" id="gal"></div>
+  </main>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+const REPO = 'givemehousepro/lvr-data';
+const AREA_ORDER = ['桃園區','八德區','中壢區','平鎮區','龜山區','蘆竹區','楊梅區','大園區','觀音區','大溪區','龍潭區','新屋區','復興區'];
+const Q = new URLSearchParams(location.search);
+const RENDER = Q.get('render') === '1';
+if (RENDER) document.body.classList.add('render');
+
+/* 可調參數表：要加新欄位，在這裡加一行、card_style.json 加預設值即可 */
+const SCHEMA = [
+  ['版型', [
+    ['layout','版型',[['A','A：城市背景'],['B','B：戰報（大字）']]]
+  ]],
+  ['版型 B：戰報', [
+    ['b_title_area','標題列加區名標籤（FB 縮圖看得到）','bool'],['b_title','標題（月份後）','text'],['b_cmp_title','比較區標題','text'],['b_cmp_count','比較：筆數字','text'],['b_cmp_avg','比較：均價字','text'],
+    ['b_high','最高榜標題','text'],['b_low','最低榜標題','text'],
+    ['b_source','資料來源（留空不顯示）','text'],['b_foot1','頁尾（第一行）','text'],['b_foot2','頁尾第二行（留空不顯示）','text'],
+    ['b_bg','背景色','color'],['b_pill_color','比較數字用漲跌色','bool'],
+    ['b_num_all','TOP3、格局等數字也用同字型','bool'],
+    ['b_num_font','大數字字型',[['noto','A 思源黑體 Black（現況）'],['montserrat','B Montserrat 寬幾何'],['archivo','C Archivo Black 厚重'],['rubik','D Rubik 圓潤粗'],['dela','E Dela Gothic 日系超粗'],['bowlby','F Bowlby One 海報超胖'],['anton','G Anton 窄高報紙'],['titan','H Titan One 圓胖']]],
+    ['b_order','區名位置',[['mid','中間（第三行，FB 縮圖看得到）'],['top','最上面（舊版）']]],
+    ['b_name_fx','區名特效',[['solid','1 純黑'],['sticker','2 貼紙：黃字黑邊＋硬陰影'],['band','3 黑色橫幅'],['misreg','4 錯版印刷：黃色錯位影'],['marker','5 螢光筆劃底'],['outline','6 空心字＋黃影'],['tilt','7 歪斜標籤']]],
+    ['b_fx_stroke','特效黑邊粗細',[0,30,1]],['b_fx_offset','特效陰影偏移',[0,30,1]],
+    ['b_name_ff','區名字型',[['noto','1 思源黑體 Black（現況）'],['chiron','3 昭源黑體 Chiron Hei'],['serif','4 思源宋體 Heavy（報紙明體）']]],
+    ['b_name_size','區名字級',[180,340,2]],['b_name_stroke','區名加粗',[0,16,1]],['b_name_wide','區名橫向加寬 %',[90,130,1]],['b_name_gap','區名字距',[-30,20,1]],['b_title_size','戰報標題字級',[50,100,1]],['b_period_size','期間字級',[18,40,1]],
+    ['b_label_size','方塊標題字級',[22,44,1]],['b_avg_size','均價／筆數字級',[100,200,2]],['b_kv_size','格局／之冠字級',[40,80,1]],
+    ['b_th_size','榜單標題字級',[22,40,1]],['b_row_size','榜單內容字級',[22,40,1]],
+    ['b_pill_size','比較大數字字級',[50,110,1]],['b_line_size','比較說明字級',[20,40,1]],['b_foot_size','頁尾字級',[18,40,1]],['b_radius','方塊圓角',[0,24,1]]
+  ]],
+  ['文字', [
+    ['brand','品牌名','text'],['brand_en','品牌英文','text'],['slogan','上方標語','text'],['badge','右上徽章','text'],
+    ['l_period','方塊1標題','text'],['l_pub','方塊2標題','text'],['l_count','方塊3標題','text'],['l_avg','方塊4標題','text'],
+    ['sub_suffix','區名下方字','text'],['l_high','最高榜標題','text'],['l_low','最低榜標題','text'],
+    ['l_room','格局方塊標題','text'],['l_hot','單案之冠標題','text'],['l_cmp','月份比較標題','text'],
+    ['foot_pre','底部標語（前段）','text'],['foot_hl','底部標語（螢光段）','text'],['foot_post','底部標語（結尾）','text']
+  ]],
+  ['顏色', [
+    ['c_main','主色（品牌黃）','color'],['c_bg','背景色','color'],['c_ink','線條／黑','color'],
+    ['c_high','最高榜標題底','color'],['c_low','最低榜標題底','color'],['c_low_num','最低榜數字','color'],
+    ['c_up','上漲色','color'],['c_down','下跌色','color'],
+    ['sky_back','後排大樓','color'],['sky_mid','前排大樓','color'],['c_tree','樹','color']
+  ]],
+  ['大小與位置', [
+    ['title_size','區名字級',[120,240,2]],['title_stroke','區名黑邊',[0,20,1]],['title_shadow','區名陰影',[0,20,1]],
+    ['title_y','區名上下位置',[10,90,1]],['rank_size','排行榜案名字級',[22,34,1]],['radius','方塊圓角',[0,30,1]]
+  ]],
+  ['月份比較', [
+    ['cmp_head_size','標題「月份比較」字級',[16,36,1]],['cmp_tag_size','月份標籤字級',[14,30,1]],
+    ['cmp_label_size','項目名稱字級（成交筆數…）',[12,26,1]],['cmp_num_size','數字字級',[20,48,1]],
+    ['cmp_unit_size','單位字級（筆、萬/坪）',[10,24,1]],['cmp_gap','三格間距',[10,50,1]],
+    ['cmp_l_count','項目名稱：筆數','text'],['cmp_l_avg','項目名稱：均價','text'],
+    ['cmp_l_chg','第三格標籤','text'],['cmp_l_dcount','變化：筆數名稱','text'],['cmp_l_davg','變化：均價名稱','text']
+  ]],
+  ['顯示與排序', [
+    ['min_count','少於幾筆不產圖',[1,20,1]],
+    ['show_skyline','顯示城市背景','bool'],['show_chip','顯示筆數小標','bool'],
+    ['show_kv','顯示格局／單案之冠','bool'],['show_cmp','顯示月份比較','bool'],['show_foot','顯示底部標語','bool']
+  ]],
+  ['背景圖（GPT 無字底圖）', [
+    ['bg_image','底圖檔名（放在 docs/ 裡，例 card_bg.png）','text'],
+    ['bg_dim','底圖刷白（讓字更清楚）',[0,80,1]],
+    ['_bg_local','先用電腦裡的圖預覽','file']
+  ]]
+];
+
+const FALLBACK = {"brand":"戰神數據局","brand_en":"PRE-SALE DATA REPORT","slogan":"桃園房市 × 數據解析","badge":"in戰神","l_period":"交易期間","l_pub":"公布月份","l_count":"有效筆數","l_avg":"區域均價","sub_suffix":"預售成交數據","l_high":"▲ 最高單價 TOP 3","l_low":"▼ 最低單價 TOP 3","l_room":"最熱銷格局","l_hot":"單案成交之冠","l_cmp":"月份比較","foot_pre":"分享不是為了說服，只希望","foot_hl":"多一點參考、少一點後悔","foot_post":"。","c_main":"#facc15","c_bg":"#eef6ff","c_ink":"#111111","c_high":"#e11d48","c_low":"#2563eb","c_low_num":"#059669","c_up":"#e11d48","c_down":"#047857","sky_back":"#bfdbfe","sky_mid":"#93c5fd","c_tree":"#22c55e","title_size":190,"title_stroke":12,"title_shadow":10,"title_y":46,"rank_size":28,"radius":16,"rank_mode":"price","show_skyline":true,"show_chip":true,"show_kv":true,"show_cmp":true,"show_foot":true,"bg_image":"","bg_dim":0,"cmp_head_size":24,"cmp_tag_size":19,"cmp_label_size":16,"cmp_num_size":30,"cmp_unit_size":14,"cmp_gap":28,"cmp_l_count":"成交筆數","cmp_l_avg":"平均單價","cmp_l_chg":"變化","cmp_l_dcount":"筆數","cmp_l_davg":"均價","min_count":5,"layout":"B","b_title":"預售屋戰報","b_cmp_title":"月度比較","b_cmp_count":"成交","b_cmp_avg":"均價","b_high":"最高單價 TOP3","b_low":"最低單價 TOP3","b_source":"","b_foot1":"in戰神｜素人賞屋｜戰神實價登錄 givemehousepro.com","b_foot2":"","b_bg":"#ffffff","b_name_size":236,"b_title_size":58,"b_period_size":26,"b_label_size":30,"b_avg_size":140,"b_kv_size":58,"b_th_size":30,"b_row_size":30,"b_pill_size":82,"b_line_size":28,"b_foot_size":26,"b_radius":0,"b_pill_color":true,"b_name_stroke":2,"b_name_wide":112,"b_name_gap":-10,"b_num_font":"montserrat","b_num_all":true,"b_name_ff":"noto","b_title_area":false,"b_order":"mid","b_name_fx":"sticker","b_fx_stroke":16,"b_fx_offset":12};
+let BASE = {}, S = {}, MONTHS = [], DATA = {}, LOCAL_BG = '';
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const fmt = v => Number(v).toFixed(2);
+const store = {
+  get(){ try { return JSON.parse(localStorage.getItem('card_style_draft') || 'null'); } catch(e){ return null; } },
+  set(v){ try { localStorage.setItem('card_style_draft', JSON.stringify(v)); } catch(e){} },
+  del(){ try { localStorage.removeItem('card_style_draft'); } catch(e){} }
+};
+async function getJSON(u){ const r = await fetch(u, {cache:'no-store'}); if(!r.ok) throw new Error(u); return r.json(); }
+function toast(t){ const e=$('toast'); e.textContent=t; e.classList.add('on'); setTimeout(()=>e.classList.remove('on'),1600); }
+
+/* 與 make_cards / 儀表板同一套 TOP3 算法 */
+function top3(cards, asc, mode){
+  const xs = cards.map(c => [c.name, c.count, Math.round(c.rows.reduce((a,r)=>a+r[1],0)/c.rows.length*100)/100]);
+  const k = asc ? (a,b)=>a[2]-b[2] : (a,b)=>b[2]-a[2];
+  return xs.sort(k).slice(0,3);
+}
+
+function skyline(){
+  let seed = 7; const rnd = (a,b) => { seed = (seed*9301+49297)%233280; return a + Math.floor(seed/233280*(b-a+1)); };
+  let back='', mid='', win='';
+  for(let i=0;i<18;i++){ const x=rnd(0,1040),w=rnd(40,80),h=rnd(120,260); back+=`<rect x="${x}" y="${300-h}" width="${w}" height="${h}" rx="3"/>`; }
+  for(let x=0;x<1080;x+=70){ const w=rnd(46,64),h=rnd(80,190); mid+=`<rect x="${x}" y="${300-h}" width="${w}" height="${h}" rx="3"/>`;
+    for(let yy=300-h+14;yy<290;yy+=22) for(let xx=x+8;xx<x+w-8;xx+=14) win+=`<rect x="${xx}" y="${yy}" width="7" height="10"/>`; }
+  const tx=[30,90,990,1050,950];
+  const trees=tx.map(x=>`<circle cx="${x}" cy="${262-rnd(0,18)}" r="${rnd(26,40)}"/>`).join('');
+  const trunks=tx.map(x=>`<rect x="${x-4}" y="262" width="8" height="40" fill="#15803d"/>`).join('');
+  return `<svg class="sky" viewBox="0 0 1080 300" preserveAspectRatio="none"><g fill="${S.sky_back}">${back}</g><g fill="${S.sky_mid}">${mid}</g><g fill="#60a5fa" opacity=".55">${win}</g><g fill="${S.c_tree}">${trees}</g>${trunks}</svg>`;
+}
+
+function renderCard(){
+  if (S.layout === 'B') return renderCardB();
+  $('card').className = '';
+  const ym = $('selYm').value, area = $('selArea').value;
+  const cur = DATA[ym]?.all_data?.[area]; if(!cur) return;
+  const y = +ym.slice(0,4), m = +ym.slice(4);
+  const [ry, rm] = m <= 10 ? [y, m+2] : [y+1, m-10];
+  const pk = m>1 ? `${y}${String(m-1).padStart(2,'0')}` : `${y-1}12`;
+  const prev = DATA[pk]?.all_data?.[area];
+  const hi = top3(cur.cards, false, S.rank_mode);
+  const hiNames = new Set(hi.map(h=>h[0]));
+  const lo = top3(cur.cards.filter(c=>!hiNames.has(c.name)), true, S.rank_mode);
+  const medal = ['#f59e0b','#9ca3af','#d97706'];
+  const rows = (xs, color) => xs.length ? xs.map(([n,c,p],i)=>
+    `<div class="rk"><span class="md" style="background:${medal[i]}">${i+1}</span>`+
+    `<span class="rn" style="font-size:${S.rank_size}px">${esc(n)}${S.show_chip?`<em class="cnt${c<2?' one':''}">${c}筆</em>`:''}</span>`+
+    `<span class="rp" style="color:${color}">${fmt(p)}<small>萬/坪</small></span></div>`).join('')
+    : '<div class="rk empty">本月案量不足</div>';
+
+  let cmp = '';
+  if (S.show_cmp && prev){
+    const dn = cur.total - prev.total, dp = Math.round((cur.avg - prev.avg)*100)/100;
+    const ar = v => v>0 ? ['▲',S.c_up] : v<0 ? ['▼',S.c_down] : ['－','#666'];
+    const [an,cn]=ar(dn), [ap,cp]=ar(dp), pm = m>1 ? m-1 : 12;
+    const line = (l, v, u, c) => `<div class="cm-l"><span>${l}</span><b${c?` style="color:${c}"`:''}>${v}<small>${u}</small></b></div>`;
+    cmp = `<div class="box cmp"><div class="cmp-h">${esc(S.l_cmp)}</div><div class="cmp-row">
+      <div class="cm"><div class="cm-tag" style="background:#e5e7eb">${pm} 月</div>${line(esc(S.cmp_l_count), prev.total, '筆')}${line(esc(S.cmp_l_avg), fmt(prev.avg), '萬/坪')}</div>
+      <div class="cm now"><div class="cm-tag" style="background:${S.c_main}">${m} 月</div>${line(esc(S.cmp_l_count), cur.total, '筆')}${line(esc(S.cmp_l_avg), fmt(cur.avg), '萬/坪')}</div>
+      <div class="cm chg"><div class="cm-tag" style="background:${S.c_ink};color:${S.c_main}">${esc(S.cmp_l_chg)}</div>${line(esc(S.cmp_l_dcount), an + ' ' + Math.abs(dn), '筆', cn)}${line(esc(S.cmp_l_davg), ap + ' ' + fmt(Math.abs(dp)), '萬/坪', cp)}</div>
+      <div class="arr">➜</div>
+    </div></div>`;
+  }
+  const bgUrl = LOCAL_BG || (S.bg_image ? S.bg_image : '');
+  const card = $('card');
+  card.style.cssText = `--main:${S.c_main};--bg:${S.c_bg};--ink:${S.c_ink};--r:${S.radius}px;--cmpH:${S.cmp_head_size}px;--cmpT:${S.cmp_tag_size}px;--cmpL:${S.cmp_label_size}px;--cmpN:${S.cmp_num_size}px;--cmpU:${S.cmp_unit_size}px;--cmpG:${S.cmp_gap}px;` + (bgUrl ? `background-image:url('${bgUrl}')` : '');
+  card.innerHTML = `
+    ${bgUrl && S.bg_dim>0 ? `<div class="dim" style="opacity:${S.bg_dim/100}"></div>` : ''}
+    ${S.show_skyline && !bgUrl ? skyline() : ''}
+    <div class="top">
+      <div class="logo"><div class="bars"><i style="height:40%"></i><i style="height:65%"></i><i style="height:100%"></i></div><div>${esc(S.brand)}<small>${esc(S.brand_en)}</small></div></div>
+      <div class="mid">${esc(S.slogan)}</div>
+      <div class="brand">${esc(S.badge)}</div>
+    </div>
+    <div class="stats">
+      <div class="box st"><span>${esc(S.l_period)}</span><b class="n">${y} / ${m}</b><small>月</small></div>
+      <div class="box st"><span>${esc(S.l_pub)}</span><b class="n">${ry} / ${rm}</b><small>月</small></div>
+      <div class="box st"><span>${esc(S.l_count)}</span><b class="n">${cur.total}</b><small>筆</small></div>
+      <div class="box st hl"><span>${esc(S.l_avg)}</span><b class="n">${fmt(cur.avg)}</b><small>萬/坪</small></div>
+    </div>
+    <div class="title" style="margin-top:${S.title_y}px"><h1 style="font-size:${S.title_size}px;-webkit-text-stroke:${S.title_stroke}px ${S.c_ink};text-shadow:${S.title_shadow}px ${S.title_shadow}px 0 ${S.c_ink}">${esc(area)}</h1>
+      <div class="sub"><b class="n">${y} / ${m}</b>　${esc(S.sub_suffix)}</div></div>
+    <div class="tops">
+      <div class="box"><div class="th" style="background:${S.c_high}">${esc(S.l_high)}</div>${rows(hi, S.c_high)}</div>
+      <div class="box"><div class="th" style="background:${S.c_low}">${esc(S.l_low)}</div>${rows(lo, S.c_low_num)}</div>
+    </div>
+    ${S.show_kv ? `<div class="two">
+      <div class="box kv"><span>${esc(S.l_room)}</span><div class="big"><b>${esc(cur.top_room)}</b><span class="pill">${cur.top_room_pct}%</span></div></div>
+      <div class="box kv"><span>${esc(S.l_hot)}</span><div class="big"><b>${esc(cur.hottest)}</b><span class="pill dark">${cur.hottest_count} 筆</span></div></div>
+    </div>` : ''}
+    ${cmp}
+    ${S.show_foot ? `<div class="foot">${esc(S.foot_pre)}<b>${esc(S.foot_hl)}</b>${esc(S.foot_post)}</div>` : ''}`;
+  fit();
+  $('bFull').href = `card.html?render=1&ym=${ym}&area=${encodeURIComponent(area)}`;
+}
+
+function renderCardB(){
+  const ym = $('selYm').value, area = $('selArea').value;
+  const cur = DATA[ym]?.all_data?.[area]; if(!cur) return;
+  const y = +ym.slice(0,4), m = +ym.slice(4);
+  const [ry, rm] = m <= 10 ? [y, m+2] : [y+1, m-10];
+  const pk = m>1 ? `${y}${String(m-1).padStart(2,'0')}` : `${y-1}12`;
+  const prev = DATA[pk]?.all_data?.[area];
+  const hi = top3(cur.cards, false, S.rank_mode);
+  const hiN = new Set(hi.map(h=>h[0]));
+  const lo = top3(cur.cards.filter(c=>!hiN.has(c.name)), true, S.rank_mode);
+  const tb = (title, xs) => `<div class="bx"><table><tr><th colspan="3" style="font-size:${S.b_th_size}px">${esc(title)}<small>單位：萬元/坪</small></th></tr>${
+    [0,1,2].map(i=>{const x=xs[i]; return `<tr style="font-size:${S.b_row_size}px"><td class="no${S.b_num_all?' numf':''}">${i+1}</td><td class="nmc">${x?esc(x[0])+(S.show_chip?`<em class="${x[1]<2?'one':''}">${x[1]}筆</em>`:''):'—'}</td><td class="pr${S.b_num_all?' numf':''}">${x?fmt(x[2]):''}</td></tr>`}).join('')
+  }</table></div>`;
+  let cmp = '';
+  if (S.show_cmp && prev){
+    const dn = cur.total - prev.total, dp = Math.round((cur.avg - prev.avg)*100)/100;
+    const sg = v => v>0 ? '+' : v<0 ? '−' : '±';
+    const pm = m>1 ? m-1 : 12;
+    cmp = `<div class="bx cmpb"><span class="lb_" style="font-size:${S.b_label_size}px">${esc(S.b_cmp_title)}（${pm}月 → ${m}月）</span>
+      <div class="pills">
+        <div class="pl" style="font-size:${S.b_pill_size*0.55}px">${esc(S.b_cmp_count)}<span class="numf" style="font-size:${S.b_pill_size}px;color:${S.b_pill_color?(dn>0?S.c_up:dn<0?S.c_down:S.c_ink):S.c_ink}">${sg(dn)}${Math.abs(dn)}</span>筆</div>
+        <div class="pl" style="font-size:${S.b_pill_size*0.55}px">${esc(S.b_cmp_avg)}<span class="numf" style="font-size:${S.b_pill_size}px;color:${S.b_pill_color?(dp>0?S.c_up:dp<0?S.c_down:S.c_ink):S.c_ink}">${sg(dp)}${fmt(Math.abs(dp))}</span>萬/坪</div>
+      </div>
+      <div class="ln" style="font-size:${S.b_line_size}px">${pm}月 ${prev.total}筆／${fmt(prev.avg)}萬　→　${m}月 ${cur.total}筆／${fmt(cur.avg)}萬</div></div>`;
+  }
+  const FF = ({noto:"'Noto Sans TC','Noto Sans CJK TC'",chiron:"'Chiron Hei HK','Noto Sans TC'",serif:"'Noto Serif TC','Noto Serif CJK TC',serif"})[S.b_name_ff]||"'Noto Sans TC'";
+  const fx = S.b_name_fx || 'solid';
+  const thick = (fx==='solid'||fx==='misreg'||fx==='marker') ? `-webkit-text-stroke:${S.b_name_stroke}px currentColor;` : '';
+  const NAME = `<div class="nmw fx-${fx}"><div class="nm" style="font-family:${FF};font-size:${S.b_name_size}px;${thick}transform:scaleX(${S.b_name_wide/100});letter-spacing:${S.b_name_gap}px">${esc(area)}</div></div>`;
+  const card = $('card');
+  card.className = 'lb';
+  const NF = {noto:["'Noto Sans TC','Noto Sans CJK TC'",900],montserrat:['Montserrat',900],archivo:["'Archivo Black'",400],rubik:['Rubik',900],dela:["'Dela Gothic One'",400],bowlby:["'Bowlby One'",400],anton:['Anton',400],titan:["'Titan One'",400]}[S.b_num_font] || ["'Noto Sans TC'",900];
+  card.style.cssText = `--main:${S.c_main};--bg2:${S.b_bg};--ink:${S.c_ink};--rb:${S.b_radius}px;--numf:${NF[0]},'Noto Sans TC',sans-serif;--numw:${NF[1]};--fxs:${S.b_fx_stroke}px;--fxo:${S.b_fx_offset}px;`;
+  card.innerHTML = `
+    ${S.b_order==='top' ? NAME : ''}
+    <div class="tt"><h2 style="font-size:${S.b_title_size}px">${S.b_title_area?`<span class="atag">${esc(area)}</span>`:''}${m}月${esc(S.b_title)}</h2><i></i>
+      <p style="font-size:${S.b_period_size}px">${esc(S.l_period)}：${y} / ${m} 月<br>${esc(S.l_pub)}：${ry} / ${rm} 月</p></div>
+    <div class="r1">
+      <div class="bx bigbox y"><span class="lb_" style="font-size:${S.b_label_size}px">${esc(S.l_avg)}</span>
+        <div class="bignum"><span class="numf" style="font-size:${S.b_avg_size}px">${fmt(cur.avg)}</span><small style="font-size:${S.b_label_size+6}px">萬/坪</small></div></div>
+      <div class="bx bigbox"><span class="lb_" style="font-size:${S.b_label_size}px">${esc(S.l_count)}</span>
+        <div class="bignum"><span class="numf" style="font-size:${S.b_avg_size}px">${cur.total}</span><small style="font-size:${S.b_label_size+6}px">筆</small></div></div>
+    </div>
+    ${S.b_order==='top' ? '' : NAME}
+    ${S.show_kv ? `<div class="r2">
+      <div class="bx kvb"><span class="lb_" style="font-size:${S.b_label_size-4}px">${esc(S.l_room)}</span><div class="v" style="font-size:${S.b_kv_size}px">${esc(cur.top_room)} <b class="${S.b_num_all?'numf':''}">${cur.top_room_pct}%</b></div></div>
+      <div class="bx kvb"><span class="lb_" style="font-size:${S.b_label_size-4}px">${esc(S.l_hot)}</span><div class="v" style="font-size:${S.b_kv_size}px"><span data-fit>${esc(cur.hottest)}</span><i></i><b class="${S.b_num_all?'numf':''}">${cur.hottest_count}</b><small style="font-size:${S.b_kv_size*0.5}px">筆</small></div></div>
+    </div>` : ''}
+    <div class="r3">${tb(S.b_high, hi)}${tb(S.b_low, lo)}</div>
+    ${cmp}
+    <div class="ft">${S.b_source?`<small style="font-size:${S.b_foot_size-8}px">${esc(S.b_source)}</small>`:''}${S.b_foot1?`<b style="font-size:${S.b_foot_size+4}px">${esc(S.b_foot1)}</b>`:''}${S.b_foot2?`<span style="font-size:${S.b_foot_size-2}px">${esc(S.b_foot2)}</span>`:''}</div>`;
+  // 標題列太長時縮小（加了區名標籤後）
+  { const tt = card.querySelector('.tt'), h = tt && tt.querySelector('h2'); if (h) { let fs = parseFloat(h.style.fontSize); while (tt.scrollWidth > tt.clientWidth + 1 && fs > 36) { fs -= 2; h.style.fontSize = fs + 'px'; } } }
+  // 大數字超出方塊時自動縮小
+  card.querySelectorAll('.bignum').forEach(el => { const n = el.querySelector('.numf'); let fs = parseFloat(n.style.fontSize); while (el.scrollWidth > el.clientWidth + 1 && fs > 60) { fs -= 4; n.style.fontSize = fs + 'px'; } });
+  // 名稱太長時自動縮小字級，不截字
+  card.querySelectorAll('[data-fit]').forEach(el => {
+    let fs = parseFloat(getComputedStyle(el).fontSize);
+    while (el.scrollWidth > el.clientWidth + 1 && fs > 22) { fs -= 2; el.style.fontSize = fs + 'px'; }
+  });
+  fit();
+  $('bFull').href = `card.html?render=1&ym=${ym}&area=${encodeURIComponent(area)}`;
+}
+
+function fit(){
+  if (RENDER) return;
+  const narrow = window.innerWidth <= 860;
+  const w = Math.min($('fit').parentElement.clientWidth - (narrow ? 20 : 36), 1080);
+  const maxH = narrow ? window.innerHeight * 0.48 : Infinity;   // 窄螢幕：預覽固定在上方，下面捲動調整
+  const s = Math.min(w / 1080, maxH / 1350);
+  $('scaler').style.transform = `scale(${s})`;
+  $('fit').style.width = (1080*s)+'px'; $('fit').style.height = (1350*s)+'px';
+}
+
+function buildControls(){
+  const root = $('controls'); root.innerHTML = '';
+  SCHEMA.forEach(([title, fields], gi) => {
+    const d = document.createElement('details'); if (gi===0) d.open = true;
+    d.innerHTML = `<summary>${title}</summary><div class="grp"></div>`;
+    const g = d.querySelector('.grp');
+    fields.forEach(([key,label,type]) => {
+      const f = document.createElement('div'); f.className = 'f';
+      if (type==='text'){ f.innerHTML = `<label>${label}</label><input type="text" data-k="${key}" value="${esc(S[key])}">`; }
+      else if (type==='color'){ f.className='f row'; f.innerHTML = `<label>${label}</label><input type="color" data-k="${key}" value="${S[key]}">`; }
+      else if (type==='bool'){ f.className='f row'; f.innerHTML = `<label>${label}</label><label class="sw"><input type="checkbox" data-k="${key}" ${S[key]?'checked':''}><span></span></label>`; }
+      else if (type==='file'){ f.innerHTML = `<label>${label}</label><input type="file" accept="image/*" id="bgFile"><div class="hint">只在這台電腦預覽；正式使用要把圖上傳到 GitHub 的 docs/，並在上面填檔名。</div>`; }
+      else if (Array.isArray(type) && Array.isArray(type[0])){ f.innerHTML = `<label>${label}</label><select data-k="${key}">${type.map(([v,t])=>`<option value="${v}" ${S[key]===v?'selected':''}>${t}</option>`).join('')}</select>`; }
+      else { const [mn,mx,st]=type; f.innerHTML = `<label>${label}</label><div class="f row"><input type="range" min="${mn}" max="${mx}" step="${st}" data-k="${key}" value="${S[key]}"><span class="rv">${S[key]}</span></div>`; }
+      g.appendChild(f);
+    });
+    root.appendChild(d);
+  });
+  root.querySelectorAll('[data-k]').forEach(el => {
+    const ev = (el.type==='text') ? 'input' : (el.type==='range' ? 'input' : 'change');
+    el.addEventListener(ev, () => {
+      const k = el.dataset.k;
+      S[k] = el.type==='checkbox' ? el.checked : el.type==='range' ? Number(el.value) : el.value;
+      if (el.type==='range') el.nextElementSibling.textContent = el.value;
+      store.set(S); draftNote(); renderCard();
+    });
+  });
+  const bf = $('bgFile');
+  if (bf) bf.addEventListener('change', () => { const f = bf.files[0]; if(!f) return; LOCAL_BG = URL.createObjectURL(f); renderCard(); });
+}
+
+function draftNote(){
+  const diff = Object.keys(S).filter(k => JSON.stringify(S[k]) !== JSON.stringify(BASE[k])).length;
+  $('draftNote').textContent = diff ? `● 有 ${diff} 項調整還沒存回 GitHub（草稿存在這台電腦）` : '✓ 與線上版樣式相同';
+}
+
+async function loadMonth(ym){
+  if (DATA[ym]) return;
+  try { DATA[ym] = await getJSON(`data_${ym}.json`); } catch(e) { DATA[ym] = null; }
+}
+
+async function onPick(){
+  const ym = $('selYm').value, y=+ym.slice(0,4), m=+ym.slice(4);
+  const pk = m>1 ? `${y}${String(m-1).padStart(2,'0')}` : `${y-1}12`;
+  await Promise.all([loadMonth(ym), loadMonth(pk)]);
+  const areas = AREA_ORDER.filter(a => DATA[ym]?.all_data?.[a]);
+  const keep = $('selArea').value || Q.get('area');
+  $('selArea').innerHTML = areas.map(a=>{const n=DATA[ym].all_data[a].total;return `<option value="${a}" ${a===keep?'selected':''}>${a}${n<(S.min_count||5)?`（${n}筆・不產圖）`:''}</option>`}).join('');
+  renderCard();
+  gallery(ym);
+}
+
+async function gallery(ym){
+  if (RENDER) return;
+  try {
+    const idx = await getJSON(`cards/${ym}/index.json`);
+    const nm = f => f.replace(/^\d+_/, '').split('_')[0];
+    $('gal').innerHTML = `${ym.slice(0,4)} 年 ${+ym.slice(4)} 月圖卡（${idx.generated} 產出）：` +
+      (idx.zip ? `<a href="cards/${ym}/${encodeURIComponent(idx.zip)}" download style="background:#facc15;border:2px solid #111;padding:2px 8px;border-radius:6px;text-decoration:none">⬇ 全部下載（zip）</a>　` : '') +
+      idx.files.map(f=>`<a href="cards/${ym}/${encodeURIComponent(f)}" target="_blank" download>${nm(f)}</a>`).join('、');
+  } catch(e) { $('gal').textContent = '這個月份還沒有自動產出的圖卡。'; }
+}
+
+async function init(){
+  BASE = Object.assign({}, FALLBACK, await getJSON('card_style.json'));  // 線上設定缺的新欄位用預設補
+  const draft = RENDER ? null : store.get();
+  S = Object.assign({}, BASE, draft || {});
+  const mj = await getJSON('months.json');
+  MONTHS = mj.months.filter(x => x.status === '完整');
+  const want = Q.get('ym') || MONTHS[MONTHS.length-1].ym;
+  $('selYm').innerHTML = MONTHS.slice().reverse().map(x=>`<option value="${x.ym}" ${x.ym===want?'selected':''}>${x.year} 年 ${x.m} 月</option>`).join('');
+  $('selYm').onchange = onPick; $('selArea').onchange = () => { renderCard(); };
+  if (!RENDER){
+    buildControls(); draftNote();
+    $('bGh').href = `https://github.com/${REPO}/edit/main/docs/card_style.json`;
+    $('bCopy').onclick = async () => {
+      const txt = JSON.stringify(Object.fromEntries(Object.keys(BASE).concat(Object.keys(S)).filter((k,i,a)=>a.indexOf(k)===i&&!k.startsWith('_')).map(k=>[k,S[k]])), null, 2);
+      try { await navigator.clipboard.writeText(txt); toast('已複製，去 GitHub 貼上'); }
+      catch(e){ const t=document.createElement('textarea'); t.value=txt; document.body.appendChild(t); t.select(); document.execCommand('copy'); t.remove(); toast('已複製'); }
+    };
+    $('bDl').onclick = () => {
+      const blob = new Blob([JSON.stringify(S,null,2)], {type:'application/json'});
+      const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'card_style.json'; a.click();
+    };
+    $('bReset').onclick = () => { if(!confirm('放棄這台電腦上的調整，回到線上版樣式？')) return; store.del(); S = Object.assign({}, BASE); LOCAL_BG=''; buildControls(); draftNote(); renderCard(); };
+    window.addEventListener('resize', fit);
+  }
+  await onPick();
+  if (Q.get('area')) { $('selArea').value = Q.get('area'); renderCard(); }
+  await document.fonts.ready;
+  renderCard();   // 字型載入後重排（自動縮字要用正確字寬）
+  if (S.bg_image) await new Promise(r => { const i = new Image(); i.onload = i.onerror = r; i.src = S.bg_image; });
+  window.__ready = true;
+}
+init().catch(e => { document.getElementById('card').innerHTML = '<div style="padding:40px;font-size:28px">資料載入失敗：' + esc(e.message) + '</div>'; window.__ready = true; window.__error = String(e); });
+</script>
+</body>
+</html>
