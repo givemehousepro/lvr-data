@@ -195,7 +195,7 @@ button:focus-visible,a:focus-visible{outline:3px solid #2563eb;outline-offset:3p
         <h4>最近成交 <span>單價｜總價（含車位）</span></h4>
         <div class="lw${fold ? ' fold' : ''}"><ol>${recent.map((r, i) => `<li class="${i >= show ? 'more' + (i === show ? ' peek' : '') : ''}">
           <div class="d">${ymT(r.ym)}${r.ym === D.latest ? '<i>新</i>' : ''}</div>
-          <div class="u"><b>${esc(r.u || (r.f ? r.f + 'F' : '—'))}</b><small>${esc(room(r.lay))}・${f2(r.ap)} 坪${park(r)}</small></div>
+          <div class="u"><b>${esc(r.u || (r.f ? r.f + 'F' : '—'))}</b><small>${esc(room(r.lay))}・${Math.round(r.hp || r.ap)} 坪${park(r)}</small></div>
           <div class="p"><b class="num">${f2(r.p)}<small> 萬/坪</small></b><small>${money(r.t)} 萬</small></div>
         </li>`).join('')}</ol>${fold ? '<button class="more-btn" type="button" aria-expanded="false">看更多成交 ▼</button>' : ''}</div>
         ${X.N.length > MAX ? `<p class="rest">還有 ${X.N.length - MAX} 筆 → <a role="button" tabindex="0" data-open>看完整樓層成交表</a></p>` : ''}
