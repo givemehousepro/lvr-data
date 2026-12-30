@@ -65,6 +65,7 @@ table.g td.sp{background:repeating-linear-gradient(135deg,#ececec 0 6px,#f8f8f8 
 table.g td.sp b,table.g td.sp span{color:#777}
 .cn{position:absolute;top:0;font-style:normal;font-size:10px;font-weight:900;padding:0 3px;line-height:1.4}
 .cn.nw{right:0;background:#e11d48;color:#fff}
+.cn.rs{right:0;background:var(--ink);color:var(--y)}
 .cn.hi{left:0;background:var(--ink);color:var(--y)}
 .cn.lo{left:0;background:#fff;color:var(--ink);box-shadow:inset 0 0 0 1.5px var(--ink)}
 .cn.sx{left:0;background:#777;color:#fff}
@@ -145,7 +146,10 @@ async function load(){
 
 function stats(){
   const N = D.rows.filter(r => !r.tag);
-  const avg = N.reduce((a,r)=>a+r.p,0)/N.length;
+  const RS = D.kind === 'resale' ? N.filter(r => r.k === 're') : [];
+  const PRE = D.kind === 'resale' ? N.filter(r => r.k !== 're') : N;
+  const avg = PRE.reduce((a,r)=>a+r.p,0)/PRE.length;
+  const reAvg = RS.length ? RS.reduce((a,r)=>a+r.p,0)/RS.length : null;
   const byM = {}; N.forEach(r => byM[r.ym] = (byM[r.ym]||0)+1);
   let w = 0, s = 0; Object.entries(byM).forEach(([m,c]) => { if (D.dist[m]) { s += D.dist[m]*c; w += c; } });
   const st = {}; N.filter(r => r.st && r.f).forEach(r => (st[r.st] = st[r.st]||[]).push(r));
@@ -156,9 +160,11 @@ function stats(){
     rs.forEach(r => { num += (r.f-mf)*(r.p-mp); den += (r.f-mf)**2; }); used++;
   });
   const ps = N.map(r=>r.p).sort((a,b)=>a-b);
+  const pp = PRE.map(r=>r.p);
   const q = k => ps[Math.min(ps.length-1, Math.floor(k*ps.length))];
   const pks = N.filter(r => r.pn > 0 && r.pk > 0).map(r => r.pk / r.pn);
-  return {n: N.length, avg, distAvg: w ? s/w : null, slope: (used >= 2 && den > 0) ? num/den : null, used,
+  return {n: N.length, pre: PRE.length, re: RS.length, reAvg, preMin: Math.min(...pp), preMax: Math.max(...pp),
+    preM: [...new Set(PRE.map(r => r.ym))].sort(), avg, distAvg: w ? s/w : null, slope: (used >= 2 && den > 0) ? num/den : null, used,
     months: Object.keys(byM).sort(), tf: Math.max(...D.rows.map(r => r.tf || 0), ...D.rows.map(r => r.f || 0)),
     cuts: [q(.2), q(.4), q(.6), q(.8)], min: ps[0], max: ps[ps.length-1],
     unplaced: N.filter(r => !r.st || !r.f).length,
@@ -187,7 +193,7 @@ function cols(){
       out.push(mk(b, key));
     }
   });
-  [...odd].sort().forEach(k => out.push(mk('其他', k)));
+  [...odd].sort((a, b) => a.localeCompare(b, 'zh-Hant', {numeric: true})).forEach(k => out.push(mk('其他', k)));
   return out;
 }
 
@@ -211,7 +217,7 @@ function grid(){
       if (!r) return '<td class="e">—</td>';
       const i = D.rows.indexOf(r);
       if (r.tag) return `<td class="s ck sp" tabindex="0" role="button" data-i="${i}" aria-label="${esc(r.u)} ${r.tag === '店' ? '店面' : '特殊交易'}，未列入計算"><i class="cn sx">${r.tag}</i><b>${r.p.toFixed(1)}</b><span>${Math.round(r.t).toLocaleString()}萬</span><em>${ymTxt(r.ym)}</em></td>`;
-      const nw = r.ym === D.latest ? '<i class="cn nw">新</i>' : '';
+      const nw = r.k === 're' ? '<i class="cn rs">轉手</i>' : r.ym === D.latest ? '<i class="cn nw">新</i>' : '';
       const ex = r.p === S.max ? '<i class="cn hi">最高</i>' : r.p === S.min ? '<i class="cn lo">最低</i>' : '';
       return `<td class="s ck" tabindex="0" role="button" data-i="${i}" aria-label="${esc(r.u)} 單價 ${f2(r.p)}" style="background:${color(r.p)}">${nw}${ex}<b>${r.p.toFixed(1)}</b><span>${Math.round(r.t).toLocaleString()}萬${r.pn > 0 ? '<i class="pk">P</i>' : ''}</span><em>${ymTxt(r.ym)}</em></td>`;
     }).join('') + '</tr>';
@@ -227,15 +233,22 @@ function render(){
   const m0 = S.months[0], m1 = S.months[S.months.length - 1];
   $('title').innerHTML = `<span>${esc(D.name)}</span>・樓層成交表`;
   const span = m0 === m1 ? `${m0.slice(0,4)}/${+m0.slice(4)}` : `${m0.slice(0,4)}/${+m0.slice(4)} ～ ${m1.slice(0,4)}/${+m1.slice(4)}`;
-  $('sub').textContent = `${D.area}｜累積 ${span} 已公布成交｜每月 11 日自動加入新月份`;
+  const ymS = m => `${m.slice(0,4)}/${+m.slice(4)}`;
+  $('sub').textContent = D.kind === 'resale'
+    ? `${D.area}｜${ymS(D.built)} 完工｜預售成交（${ymS(S.preM[0])}～${ymS(S.preM[S.preM.length-1])} 簽約）＋交屋後轉手｜自動更新`
+    : `${D.area}｜累積 ${span} 已公布成交｜每月 11 日自動加入新月份`;
   const d = S.distAvg ? (S.avg / S.distAvg - 1) * 100 : null;
   const blds = [...new Set(cols().map(c => c.b))];
   const sp = [S.sp ? `${S.sp} 筆特殊交易（殊）` : '', S.shop ? `${S.shop} 筆店面（店）` : ''].filter(Boolean).join('、');
   $('app').innerHTML = `
     <div class="kp">
+      ${D.kind === 'resale' ? `
+      <div class="k"><span>累積成交</span><b class="num">${S.n}</b> <small>筆</small><p>預售 ${S.pre} 筆＋交屋後轉手 ${S.re} 筆</p></div>
+      <div class="k y"><span>預售均價</span><b class="num">${f2(S.avg)}</b> <small>萬/坪</small><p>最低 ${f2(S.preMin)}～最高 ${f2(S.preMax)}</p></div>
+      <div class="k"><span>交屋後轉手</span>${S.re ? `<b class="num">${f2(S.reAvg)}</b> <small>萬/坪</small><p>${S.re < 3 ? `目前 ${S.re} 筆，樣本少參考就好` : `${S.re} 筆，比預售均價 ${S.reAvg >= S.avg ? '+' : '−'}${Math.abs((S.reAvg / S.avg - 1) * 100).toFixed(1)}%`}</p>` : '<b style="font-size:20px">尚無轉手</b><p>有轉手成交會自動出現</p>'}</div>` : `
       <div class="k"><span>累積成交</span><b class="num">${S.n}</b> <small>筆</small><p>${S.months.length} 個月</p></div>
       <div class="k y"><span>均價</span><b class="num">${f2(S.avg)}</b> <small>萬/坪</small><p>最低 ${f2(S.min)}～最高 ${f2(S.max)}</p></div>
-      <div class="k"><span>比${esc(D.area)}均價</span><b class="num">${d === null ? '—' : (d >= 0 ? '+' : '−') + Math.abs(d).toFixed(1) + '%'}</b><p>${d === null ? '無區域資料' : `${d >= 0 ? '高於' : '低於'}同期區域均價 ${f2(S.distAvg)}`}</p></div>
+      <div class="k"><span>比${esc(D.area)}均價</span><b class="num">${d === null ? '—' : (d >= 0 ? '+' : '−') + Math.abs(d).toFixed(1) + '%'}</b><p>${d === null ? '無區域資料' : `${d >= 0 ? '高於' : '低於'}同期區域均價 ${f2(S.distAvg)}`}</p></div>`}
       <div class="k"><span>每升一層</span>${S.slope === null ? '<b style="font-size:20px">資料累積中</b><p>同一戶別需有 2 個以上樓層成交</p>' : `<b class="num">${S.slope >= 0 ? '+' : '−'}${Math.abs(S.slope).toFixed(2)}</b> <small>萬/坪</small><p>依 ${S.used} 個戶別、同戶不同樓層計算</p>`}</div>
     </div>
     ${sp ? `<div class="spn">另有 ${sp}，灰色斜線標示，未列入上面的計算</div>` : ''}
@@ -243,7 +256,7 @@ function render(){
     <div class="legend">單價：<span>低</span>${SCALE.map(s => `<i style="background:${s}"></i>`).join('')}<span>高</span>
       <span style="font-weight:500;color:#555">（${f2(S.min)}～${f2(S.max)} 萬/坪，依本案分 5 級）</span>
       <b class="bd" style="background:var(--ink);color:var(--y)">最高</b><b class="bd" style="border:1.5px solid var(--ink)">最低</b>
-      <b class="bd" style="background:#e11d48;color:#fff">新</b>${sp ? '<b class="bd" style="background:#777;color:#fff">殊／店</b>' : ''}<button class="hlp" type="button" id="hlp" aria-label="怎麼看這張表、資料說明"><i>!</i>怎麼看</button></div>
+      ${D.kind === 'resale' ? '<b class="bd" style="background:var(--ink);color:var(--y)">轉手</b>' : '<b class="bd" style="background:#e11d48;color:#fff">新</b>'}${sp ? '<b class="bd" style="background:#777;color:#fff">殊／店</b>' : ''}<button class="hlp" type="button" id="hlp" aria-label="怎麼看這張表、資料說明"><i>!</i>怎麼看</button></div>
     <div style="padding:10px 16px 0">${grid()}</div>`;
   document.querySelectorAll('.tab').forEach(t => t.onclick = () => { TAB = t.dataset.b; render(); });
   if ($('hlp')) $('hlp').onclick = openHelp;
@@ -290,7 +303,7 @@ function tips(r){
 }
 function openDetail(i){
   const r = D.rows[i]; if (!r) return;
-  const house = r.t - (r.pk || 0), isTop = r.f && r.f === r.tf;
+  const house = r.t - (r.pk || r.pke || 0), isTop = r.f && r.f === r.tf;
   const other = !r.tag && D.rows.some(x => x !== r && x.tag && x.st === r.st && x.f === r.f);
   const tip = r.tag
     ? `<div class="dc-tip g"><p>${r.tag === '店' ? '🏪 一樓店面：單價和住宅差很多，不列入住宅行情計算' : `⚠️ ${esc(r.why)}：可能是親友、員工購屋或非一般住宅用途，價格通常不代表市場行情，不列入計算`}</p></div>`
@@ -298,9 +311,10 @@ function openDetail(i){
   $('dc').innerHTML = `
     <div class="dc-h"><b>${esc(r.u || '戶別未登錄')}</b>${isTop ? '<span class="tg">頂樓</span>' : ''}${r.tag ? `<span class="tg g">${r.tag === '店' ? '店面' : '特殊交易'}</span>` : ''}<span class="lay">${esc(r.lay)}</span><button class="x" id="dcx" aria-label="關閉">✕</button></div>
     <div class="dc-r"><span>單價</span><b class="num">${f2(r.p)}</b><small>萬/坪${r.tag ? '（不列入計算）' : ''}</small></div>
-    <div class="dc-r"><span>總價</span><b class="num">${Math.round(r.t).toLocaleString()}</b><small>萬（${ymTxt(r.ym)} 成交）</small></div>
+    <div class="dc-r"><span>總價</span><b class="num">${Math.round(r.t).toLocaleString()}</b><small>萬（${ymTxt(r.ym)} ${r.k === 'pre' ? '預售簽約' : '成交'}）</small></div>
+    ${r.k ? `<div class="dc-sub">${r.k === 're' ? '🔁 交屋後轉手：反映成屋行情' : `📝 預售簽約價：${D.built.slice(0,4)}/${+D.built.slice(4)} 完工交屋時過戶登記`}</div>` : ''}
     <div class="dc-sub">├ 房屋　${Math.round(house).toLocaleString()} 萬（${r.hp} 坪，權狀 ${r.ap} 坪）</div>
-    <div class="dc-sub">└ 車位　${r.pn > 0 ? `${Math.round(r.pk)} 萬${r.pn > 1 ? `（${r.pn} 位）` : ''}` : '無'}</div>
+    <div class="dc-sub">└ 車位　${r.pke ? `未拆價（以本案平均估 ${r.pke} 萬）` : r.pn > 0 ? `${Math.round(r.pk)} 萬${r.pn > 1 ? `（${r.pn} 位）` : ''}` : '無'}</div>
     ${tip}
     ${ART ? `<a class="btn y" href="${esc(ART)}" target="_blank" rel="noopener">✍️ 看 in戰神 賞屋文章</a>` : ''}`;
   $('dcw').classList.add('on'); $('dcx').onclick = closeDetail; $('dcx').focus();
@@ -319,7 +333,8 @@ function openHelp(){
       </ul>
       <h4>資料說明</h4>
       <ul>
-        <li>來源：內政部實價登錄，累積戰神實價登錄 2026 年 1 月起所有已公布月份</li>
+        ${D.kind === 'resale' ? `<li><b>成屋案</b>：來源是內政部成屋買賣實價登錄。交屋過戶時申報的是當初的<b>預售簽約價</b>（日期為簽約年月）；黑底「轉手」是交屋後的轉售成交，才反映成屋行情</li><li>有車位但成交時沒拆價的，以本案車位平均價估算後扣除</li>` : ''}
+        ${D.kind === 'resale' ? '' : '<li>來源：內政部實價登錄，累積戰神實價登錄 2026 年 1 月起所有已公布月份</li>'}
         <li>同一戶有多筆時，顯示最近一筆一般成交</li>
         <li>特殊關係、毛胚、事務所用途標「殊」，一樓店面標「店」，只顯示、不列入計算；解約不顯示</li>
         ${S.unplaced ? `<li>另有 ${S.unplaced} 筆戶別無法對應樓層，已計入統計但不在格子裡</li>` : ''}

@@ -16,7 +16,7 @@
   const money = v => Math.round(v).toLocaleString('en-US');
   const room = s => (String(s || '').match(/^\d+房/) || [s || '—'])[0];
   // 車位：有拆價就顯示價格，2 個以上顯示數量
-  const park = r => !r.pn ? '' : '・車位' + (r.pn > 1 ? '×' + r.pn : '') + (r.pk > 0 ? ' ' + money(r.pk) + '萬' : '（未拆價）');
+  const park = r => !r.pn ? '' : '・車位' + (r.pn > 1 ? '×' + r.pn : '') + (r.pk > 0 ? ' ' + money(r.pk) + '萬' : r.pke ? '（未拆價，估' + money(r.pke) + '萬）' : '（未拆價）');
   let IDX = null;
 
   // 字型（文件層載入一次，Shadow DOM 內也吃得到）
@@ -51,6 +51,8 @@ ol{list-style:none;margin:0;padding:0;border-top:2px solid var(--ink)}
 li{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:2px 12px;align-items:center;padding:9px 2px;border-bottom:1px solid var(--line);margin:0}
 .d{font-size:12px;color:var(--mut);width:42px}
 .d i{display:block;font-style:normal;background:var(--up);color:#fff;font-weight:900;font-size:11px;text-align:center;border-radius:3px;margin-top:2px;width:22px}
+.d i.rs{background:var(--ink);color:var(--y);width:auto;padding:0 4px}
+.d i.pr{background:#e5e5e5;color:#444;width:auto;padding:0 4px}
 .u b{font-size:16px;font-weight:900}
 .u small{display:block;font-size:12.5px;color:#555}
 .p{text-align:right}
@@ -211,23 +213,30 @@ button:focus-visible,a:focus-visible{outline:3px solid #2563eb;outline-offset:3p
       box.innerHTML = `${head}<div class="empty">${msg}<a class="go" href="${DASH}" target="_blank" rel="noopener">看全區預售行情<span class="arr">→</span></a></div>`;
       return;
     }
-    const X = stats(D), d = X.distAvg ? (X.avg / X.distAvg - 1) * 100 : null;
+    const RESALE = D.kind === 'resale';
+    const ALLN = D.rows.filter(r => !r.tag), RS = ALLN.filter(r => r.k === 're');
+    const X = stats(RESALE ? {rows: D.rows.filter(r => r.k !== 're'), dist: {}} : D), d = X.distAvg ? (X.avg / X.distAvg - 1) * 100 : null;
+    const reAvg = RS.length ? RS.reduce((a, r) => a + r.p, 0) / RS.length : null;
+    const ymS = m => m.slice(0, 4) + '/' + (+m.slice(4));
     const ar = D.area || area;
-    const recent = X.N.slice().sort((a, b) => b.ym.localeCompare(a.ym)).slice(0, MAX);
+    const recent = ALLN.slice().sort((a, b) => b.ym.localeCompare(a.ym)).slice(0, MAX);
     const span = X.months.length > 1 ? `${ymT(X.months[0])}～${ymT(X.months[X.months.length - 1])}` : ymT(X.months[0]);
     const fold = recent.length > show;
     box.innerHTML = `
-      <div class="hd"><h3><em>${esc(D.name)}</em>　${esc(title)}</h3><span>成交期間 ${span}｜每月 11 日自動更新</span></div>
-      <div class="bd"><div class="k">
+      <div class="hd"><h3><em>${esc(D.name)}</em>　${esc(title)}</h3><span>${RESALE ? `${ymS(D.built)} 完工｜預售成交＋交屋後轉手｜自動更新` : `成交期間 ${span}｜每月 11 日自動更新`}</span></div>
+      <div class="bd"><div class="k">${RESALE ? `
+        <div class="y"><span>預售成交</span><b class="num">${X.N.length}<small>筆</small></b><p>${ymT(X.months[0])}～${ymT(X.months[X.months.length - 1])} 簽約</p></div>
+        <div><span>預售均價</span><b class="num">${f2(X.avg)}<small>萬/坪</small></b><p>${f2(X.min)}～${f2(X.max)}</p></div>
+        <div><span>交屋後轉手</span>${RS.length ? `<b class="num">${f2(reAvg)}<small>萬/坪</small></b><p>${RS.length < 3 ? `目前 ${RS.length} 筆，樣本少參考就好` : `${RS.length} 筆，比預售 ${reAvg >= X.avg ? '+' : '−'}${Math.abs((reAvg / X.avg - 1) * 100).toFixed(1)}%`}</p>` : '<b style="font-size:18px;padding:5px 0">尚無轉手</b><p>有轉手成交會自動出現</p>'}</div>` : `
         <div class="y"><span>累積成交</span><b class="num">${X.N.length}<small>筆</small></b><p>${D.rows.length > X.N.length ? `另有 ${D.rows.length - X.N.length} 筆特殊交易未計入` : '已排除特殊交易'}</p></div>
         <div><span>成交均價</span><b class="num">${f2(X.avg)}<small>萬/坪</small></b><p>${f2(X.min)}～${f2(X.max)}</p></div>
-        <div><span>比${esc(ar)}均價</span><b class="num ${d === null ? '' : d >= 0 ? 'up' : 'dn'}">${d === null ? '—' : (d >= 0 ? '+' : '−') + Math.abs(d).toFixed(1) + '%'}</b><p>${d === null ? '無區域資料' : '同期區域均價 ' + f2(X.distAvg)}</p></div>
+        <div><span>比${esc(ar)}均價</span><b class="num ${d === null ? '' : d >= 0 ? 'up' : 'dn'}">${d === null ? '—' : (d >= 0 ? '+' : '−') + Math.abs(d).toFixed(1) + '%'}</b><p>${d === null ? '無區域資料' : '同期區域均價 ' + f2(X.distAvg)}</p></div>`}
         <div><span>每升一層</span>${X.slope === null ? '<b style="font-size:18px;padding:5px 0">資料累積中</b><p>同戶別需 2 層以上成交</p>' : `<b class="num">${X.slope >= 0 ? '+' : '−'}${Math.abs(X.slope).toFixed(2)}<small>萬/坪</small></b><p>依 ${X.used} 個戶別計算</p>`}</div>
       </div>
       <div class="r">
         <h4>最近成交 <span>單價｜總價（含車位）</span></h4>
         <div class="lw${fold ? ' fold' : ''}"><ol>${recent.map((r, i) => `<li class="${i >= show ? 'more' + (i === show ? ' peek' : '') : ''}">
-          <div class="d">${ymT(r.ym)}${r.ym === D.latest ? '<i>新</i>' : ''}</div>
+          <div class="d">${ymT(r.ym)}${RESALE ? (r.k === 're' ? '<i class="rs">轉手</i>' : '<i class="pr">預售</i>') : r.ym === D.latest ? '<i>新</i>' : ''}</div>
           <div class="u"><b>${esc(r.u || (r.f ? r.f + 'F' : '—'))}</b><small>${esc(room(r.lay))}・${Math.floor(r.hp || r.ap)} 坪${park(r)}</small></div>
           <div class="p"><b class="num">${f2(r.p)}<small> 萬/坪</small></b><small>${money(r.t)} 萬</small></div>
         </li>`).join('')}</ol>${fold ? '<button class="more-btn" type="button" aria-expanded="false">看更多成交 ▼</button>' : ''}</div>
