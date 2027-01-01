@@ -10,7 +10,7 @@
    - presale_clean.json、manifest.json、review.json
 5. 某月份開放資料還有缺口時，若 manual/data_YYYYMM.json 存在就改用手動版
 """
-import csv, hashlib, io, json, re, sys, urllib.request, zipfile
+import csv, hashlib, io, json, re, sys, time, urllib.request, zipfile
 from collections import Counter, defaultdict
 from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
@@ -34,10 +34,18 @@ CN = {"一": 1, "二": 2, "三": 3, "四": 4, "五": 5, "六": 6, "七": 7, "八
 
 
 # ───────────────────────── 下載 ─────────────────────────
-def fetch(url):
+def fetch(url, tries=3, wait=60):
+    """下載；連線失敗或逾時會等 wait 秒再試，最多 tries 次（內政部伺服器偶爾不穩）"""
     req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0 (givemehouse-lvr)"})
-    data = urllib.request.urlopen(req, timeout=300).read()
-    return data if data.startswith(b"PK") else None   # 未發布的期別會回 HTML
+    for i in range(tries):
+        try:
+            data = urllib.request.urlopen(req, timeout=300).read()
+            return data if data.startswith(b"PK") else None   # 未發布的期別會回 HTML
+        except Exception as e:
+            if i == tries - 1:
+                raise
+            print(f"下載失敗（第 {i + 1} 次）：{e}，{wait} 秒後重試", flush=True)
+            time.sleep(wait)
 
 
 def read_presale(data):
